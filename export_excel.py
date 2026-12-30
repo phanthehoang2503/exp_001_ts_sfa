@@ -1,4 +1,6 @@
-"""Export EXP-001 (TS-SFA) & EXP-002 (CrossAD) — SMD & PSM Direct VLM only (2-sheet Excel workbook).
+"""Export EXP-001 (TS-SFA) & CrossAD — 5 Backbones × SMD & PSM Direct VLM (6 metrics).
+
+Metrics: VUS-PR, VUS-ROC, AUPRC, AUROC, Best-F1, PA-F1 (PA-F1-best).
 
 Usage:
     python 04_experiments/exp_001_ts_sfa/export_excel.py
@@ -24,6 +26,11 @@ RESULTS_DIR = EXP_DIR / "results"
 CROSSAD_SMD_RESULTS_DIR = RESULTS_DIR / "crossad_smd"
 EXP002_DIR = EXP_DIR.parent / "exp_002_crossad_text_smd"
 OUT_PATH = EXP_DIR / "exp_001_ts_sfa_results.xlsx"
+
+METRIC_KEYS = ("VUS-PR", "VUS-ROC", "AUPRC", "AUROC", "Best-F1", "PA-F1-best")
+METRIC_HEADERS = ("VUS-PR", "VUS-ROC", "AUPRC", "AUROC", "Best-F1", "PA-F1")
+N_METRICS = len(METRIC_KEYS)
+EMPTY_M: tuple[float | None, ...] = (None,) * N_METRICS
 
 # Palette
 NAVY_DARK = "1F3864"
@@ -96,7 +103,7 @@ DIRECT_VLM_ARMS = {
 
 
 # ---------------------------------------------------------------------------
-# Data loading (SMD & PSM Direct VLM JSONs + live crossad/results/)
+# Data loading (SMD & PSM Direct VLM JSONs + optional gap-fill JSONs + crossad_smd)
 # ---------------------------------------------------------------------------
 
 def _load_json(path: Path) -> dict[str, Any] | list[Any]:
@@ -104,10 +111,40 @@ def _load_json(path: Path) -> dict[str, Any] | list[Any]:
         return json.load(f)
 
 
-def _pair(m: dict[str, Any] | None) -> tuple[float | None, float | None]:
+def _tuple6(m: dict[str, Any] | None) -> tuple[float | None, ...]:
     if not m:
-        return (None, None)
-    return (float(m["VUS-PR"]), float(m["VUS-ROC"]))
+        return EMPTY_M
+    return tuple(float(m[k]) if k in m and m[k] is not None else None for k in METRIC_KEYS)
+
+
+def _macro_from_stage1_rows(path: Path) -> dict[str, tuple[float | None, ...]]:
+    """Compute macro average of all 6 metrics across per-machine rows in a Stage 1 JSON."""
+    if not path.is_file():
+        return {}
+    raw = _load_json(path)
+    rows = raw.get("rows", []) if isinstance(raw, dict) else []
+    if not rows:
+        return {}
+    arm_vals: dict[str, dict[str, list[float]]] = {}
+    for row in rows:
+        arms_dict = row.get("arms", {})
+        for arm_name, payload in arms_dict.items():
+            if arm_name not in DIRECT_VLM_ARMS:
+                continue
+            metrics = payload.get("metrics") if isinstance(payload, dict) else None
+            if not isinstance(metrics, dict):
+                continue
+            bucket = arm_vals.setdefault(arm_name, {k: [] for k in METRIC_KEYS})
+            for k in METRIC_KEYS:
+                if k in metrics and metrics[k] is not None:
+                    bucket[k].append(float(metrics[k]))
+    out: dict[str, tuple[float | None, ...]] = {}
+    for arm_name, bucket in arm_vals.items():
+        out[arm_name] = tuple(
+            (sum(bucket[k]) / len(bucket[k])) if bucket[k] else None
+            for k in METRIC_KEYS
+        )
+    return out
 
 
 def load_exp001_data() -> dict[str, Any]:
@@ -115,51 +152,80 @@ def load_exp001_data() -> dict[str, Any]:
     sv_raw = _load_json(RESULTS_DIR / "stage1_streamvae_28_raw_vlm.json")
     sv_moe = _load_json(RESULTS_DIR / "stage1_streamvae_28_moe.json")
 
-    sv_smd_ep: dict[str, tuple[float | None, float | None]] = {}
-    sv_smd_wm: dict[str, tuple[float | None, float | None]] = {}
+    sv_smd_ep: dict[str, tuple[float | None, ...]] = {}
+    sv_smd_wm: dict[str, tuple[float | None, ...]] = {}
     for src in (sv_a0_a1b, sv_raw):
         for arm, views in src["macro_by_view"].items():
             if arm in DIRECT_VLM_ARMS:
-                sv_smd_ep[arm] = _pair(views.get("endpoint_nll"))
-                sv_smd_wm[arm] = _pair(views.get("win_mean_end"))
+                sv_smd_ep[arm] = _tuple6(views.get("endpoint_nll"))
+                sv_smd_wm[arm] = _tuple6(views.get("win_mean_end"))
 
     if "A3_temporal" in sv_moe["macro_by_view"]:
         views = sv_moe["macro_by_view"]["A3_temporal"]
-        sv_smd_ep["A3_temporal_moe"] = _pair(views.get("endpoint_nll"))
-        sv_smd_wm["A3_temporal_moe"] = _pair(views.get("win_mean_end"))
+        sv_smd_ep["A3_temporal_moe"] = _tuple6(views.get("endpoint_nll"))
+        sv_smd_wm["A3_temporal_moe"] = _tuple6(views.get("win_mean_end"))
 
     conv_recon_raw = _load_json(RESULTS_DIR / "stage1_conv_28_recon.json")
     conv_fcst_raw = _load_json(RESULTS_DIR / "stage1_conv_28_forecast.json")
     conv_recon_smd = {
-        arm: _pair(v["primary"]) for arm, v in conv_recon_raw["macro"].items() if arm in DIRECT_VLM_ARMS
+        arm: _tuple6(v["primary"]) for arm, v in conv_recon_raw["macro"].items() if arm in DIRECT_VLM_ARMS
     }
     conv_fcst_smd = {
-        arm: _pair(v["primary"]) for arm, v in conv_fcst_raw["macro"].items() if arm in DIRECT_VLM_ARMS
+        arm: _tuple6(v["primary"]) for arm, v in conv_fcst_raw["macro"].items() if arm in DIRECT_VLM_ARMS
     }
+
+    pca_smd_path = RESULTS_DIR / "pca_smd28_metrics.json"
+    pca_smd = _tuple6(_load_json(pca_smd_path)["metrics"]) if pca_smd_path.is_file() else EMPTY_M
+
+    mscad_smd = _macro_from_stage1_rows(RESULTS_DIR / "stage1_mscad_28_raw_vlm_results.json")
+    crossad_smd_28 = _macro_from_stage1_rows(RESULTS_DIR / "stage1_crossad_28_raw_vlm_results.json")
 
     psm_raw = _load_json(RESULTS_DIR / "multidataset_psm_results.json")["results"]
     psm: dict[str, Any] = {
-        "PCA-Error": _pair(psm_raw["PCA-Error"]),
+        "PCA-Error": _tuple6(psm_raw["PCA-Error"]),
         "STREAM-VAE": {},
         "STREAM-VAE_wm_end": {},
         "ConvTSAE_recon": {},
         "ConvTSAE_forecast": {},
         "MSCAD": {},
+        "CrossAD": {},
     }
     for bk in ("STREAM-VAE", "ConvTSAE_recon", "ConvTSAE_forecast", "MSCAD"):
         for arm, av in psm_raw[bk].items():
             if arm not in DIRECT_VLM_ARMS:
                 continue
-            psm[bk][arm] = _pair(av["metrics"])
+            psm[bk][arm] = _tuple6(av["metrics"])
             if bk == "STREAM-VAE" and "metrics_by_view" in av:
-                psm["STREAM-VAE_wm_end"][arm] = _pair(av["metrics_by_view"].get("win_mean_end"))
+                psm["STREAM-VAE_wm_end"][arm] = _tuple6(av["metrics_by_view"].get("win_mean_end"))
+
+    # Optional CrossAD PSM 6-metric JSON (falls back to screenshot VUS-PR/VUS-ROC if absent)
+    psm_crossad_path = RESULTS_DIR / "multidataset_psm_crossad_results.json"
+    has_psm_crossad_json = psm_crossad_path.is_file()
+    if has_psm_crossad_json:
+        ca_psm_raw = _load_json(psm_crossad_path)["results"]["CrossAD"]
+        for arm, av in ca_psm_raw.items():
+            if arm in DIRECT_VLM_ARMS:
+                psm["CrossAD"][arm] = _tuple6(av["metrics"])
+    else:
+        # Screenshot fallback: only VUS-PR & VUS-ROC available
+        psm["CrossAD"] = {
+            "A0": (0.4955, 0.6922, None, None, None, None),
+            "A3shuf_temporal": (0.5408, 0.7112, None, None, None, None),
+            "A3_temporal": (0.5559, 0.7222, None, None, None, None),
+        }
 
     return {
+        "pca_smd": pca_smd,
         "sv_smd_ep": sv_smd_ep,
         "sv_smd_wm": sv_smd_wm,
         "conv_recon_smd": conv_recon_smd,
         "conv_fcst_smd": conv_fcst_smd,
+        "mscad_smd": mscad_smd,
+        "crossad_smd_28": crossad_smd_28,
         "psm": psm,
+        "has_mscad_smd": bool(mscad_smd),
+        "has_crossad_smd_28": bool(crossad_smd_28),
+        "has_psm_crossad_json": has_psm_crossad_json,
     }
 
 
@@ -194,7 +260,7 @@ def load_exp002_crossad_smd() -> dict[str, Any]:
     rows: list[dict[str, Any]] = [
         {
             "run": "baseline_smd",
-            "mode_sfa_cond": "CrossAD original (ckpt)",
+            "mode_sfa_cond": "CrossAD original ckpt",
             "best_ep": None,
             "gamma_t_abs": 0.0,
             "best_lambda": None,
@@ -210,7 +276,7 @@ def load_exp002_crossad_smd() -> dict[str, Any]:
     ]
 
     run_order = [
-        ("smd_crossad_sfa_main", "adap+dec / temporal / curr (step=8)"),
+        ("smd_crossad_sfa_main", "adap+dec / temporal / curr, step=8"),
         ("A0_adapter_only", None),
         ("A1_adapter_plus_decoder", None),
         ("A2_temporal_only", None),
@@ -275,8 +341,8 @@ EXP2_RUN_SETTINGS = {
     "A4_random_ctrl": "Adapter+Decoder / Dual-Axis / Random",
 }
 
-# Verified colleague CrossAD PSM results (no local JSON folder; from uploaded screenshot)
-CROSSAD_PSM = [
+# Verified colleague CrossAD PSM results (from uploaded screenshot)
+CROSSAD_PSM_SCREENSHOT = [
     ("Backbone Only", 0.4613, 0.4955, 0.6922),
     ("+ Random Embeddings", 0.4895, 0.5408, 0.7112),
     ("+ Numeric Stats", 0.4765, 0.5202, 0.7042),
@@ -327,33 +393,35 @@ def _write_metric_cell(
 
 
 # ---------------------------------------------------------------------------
-# Sheet 2: Full_Ablations (Direct VLM on SMD & PSM only)
+# Sheet 2: Full_Ablations (6 metrics + SMD Concatenated & CrossAD Paper Ref)
 # ---------------------------------------------------------------------------
 
 def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None:
     ws.views.sheetView[0].showGridLines = True
+    TOTAL_COLS = 17  # A..Q
+    LAST_COL = get_column_letter(TOTAL_COLS)
 
-    ws.merge_cells("A1:L1")
+    ws.merge_cells(f"A1:{LAST_COL}1")
     t = ws["A1"]
-    t.value = "Full Direct-VLM Ablations & FiLM Diagnostics — SMD & PSM"
+    t.value = "Full Direct-VLM Ablations, 6 Metrics & CrossAD Diagnostics — SMD & PSM"
     t.font = F_TITLE
     t.fill = FILL_TITLE
     t.alignment = AL_CENTER
     ws.row_dimensions[1].height = 28
 
-    ws.merge_cells("A2:L2")
+    ws.merge_cells(f"A2:{LAST_COL}2")
     st = ws["A2"]
-    st.value = "Scope: SMD & PSM with Direct Plot → VLM → CLIP pipeline, seed=42. Peach = acausal current-window diagnostic."
+    st.value = "Scope: SMD & PSM with Direct Plot → VLM → CLIP pipeline, seed=42. Peach = acausal current-window diagnostic; slate = window-mean NLL view."
     st.font = F_SUBTITLE
     st.alignment = AL_CENTER
     ws.row_dimensions[2].height = 18
 
     # =========================================================================
-    # TABLE 2A: Full Direct-VLM Arm Breakdown (SMD — 28 Entities & PSM)
+    # TABLE 2A: Full Direct-VLM Arm Breakdown (SMD — 28 Entities & PSM, 6 metrics + Δ VUS-PR)
     # =========================================================================
     r = 4
-    ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=12)
-    sec = ws.cell(row=r, column=1, value="Table 2A — Full Direct-VLM Ablations, Seed 42")
+    ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=TOTAL_COLS)
+    sec = ws.cell(row=r, column=1, value="Table 2A — Full Direct-VLM Ablations, 6 Metrics, Seed 42")
     sec.font = F_SEC
     sec.fill = FILL_TITLE
     sec.alignment = AL_LEFT
@@ -361,27 +429,25 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
 
     r_hdr1 = r + 1
     r_hdr2 = r + 2
-    ws.merge_cells(start_row=r_hdr1, start_column=1, end_row=r_hdr2, end_column=1)
-    ws.merge_cells(start_row=r_hdr1, start_column=2, end_row=r_hdr2, end_column=2)
-    ws.merge_cells(start_row=r_hdr1, start_column=3, end_row=r_hdr2, end_column=6)
     for col, label in ((1, "Backbone / View"), (2, "Method / Variant"), (3, "Setting / Conditioning")):
+        ws.merge_cells(start_row=r_hdr1, start_column=col, end_row=r_hdr2, end_column=col)
         c = ws.cell(row=r_hdr1, column=col, value=label)
         c.font = F_HDR_MAIN
         c.fill = FILL_TITLE
         c.alignment = AL_CENTER
-    for cc in range(1, 7):
-        ws.cell(row=r_hdr1, column=cc).fill = FILL_TITLE
-        ws.cell(row=r_hdr2, column=cc).fill = FILL_TITLE
+        ws.cell(row=r_hdr2, column=col).fill = FILL_TITLE
 
-    for c_start, ds_name in ((7, "SMD — 28 Entities"), (10, "PSM")):
-        ws.merge_cells(start_row=r_hdr1, start_column=c_start, end_row=r_hdr1, end_column=c_start + 2)
+    # Cols 4..10 = SMD — 28 Entities (6 metrics + Δ VUS-PR)
+    # Cols 11..17 = PSM (6 metrics + Δ VUS-PR)
+    for c_start, ds_name in ((4, "SMD — 28 Entities"), (11, "PSM")):
+        ws.merge_cells(start_row=r_hdr1, start_column=c_start, end_row=r_hdr1, end_column=c_start + N_METRICS)
         hc = ws.cell(row=r_hdr1, column=c_start, value=ds_name)
         hc.font = F_HDR_MAIN
         hc.fill = FILL_DS
         hc.alignment = AL_CENTER
-        for off in range(3):
+        for off in range(N_METRICS + 1):
             ws.cell(row=r_hdr1, column=c_start + off).fill = FILL_DS
-        for off, mname in ((0, "VUS-PR"), (1, "VUS-ROC"), (2, "Δ VUS-PR vs Base")):
+        for off, mname in enumerate((*METRIC_HEADERS, "Δ VUS-PR")):
             mc = ws.cell(row=r_hdr2, column=c_start + off, value=mname)
             mc.font = F_HDR_SUB
             mc.fill = FILL_SUBHDR
@@ -393,17 +459,19 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     sv_wm = exp1["sv_smd_wm"]
     psm = exp1["psm"]
 
-    def _get(bk: str, arm: str) -> list[tuple[float | None, float | None]]:
+    def _get(bk: str, arm: str) -> list[tuple[float | None, ...]]:
         if bk == "STREAM-VAE":
-            return [sv_ep.get(arm, (None, None)), psm["STREAM-VAE"].get(arm, (None, None))]
+            return [sv_ep.get(arm, EMPTY_M), psm["STREAM-VAE"].get(arm, EMPTY_M)]
         if bk == "STREAM-VAE_wm_end":
-            return [sv_wm.get(arm, (None, None)), psm["STREAM-VAE_wm_end"].get(arm, (None, None))]
+            return [sv_wm.get(arm, EMPTY_M), psm["STREAM-VAE_wm_end"].get(arm, EMPTY_M)]
         if bk == "ConvTSAE_recon":
-            return [exp1["conv_recon_smd"].get(arm, (None, None)), psm["ConvTSAE_recon"].get(arm, (None, None))]
+            return [exp1["conv_recon_smd"].get(arm, EMPTY_M), psm["ConvTSAE_recon"].get(arm, EMPTY_M)]
         if bk == "ConvTSAE_forecast":
-            return [exp1["conv_fcst_smd"].get(arm, (None, None)), psm["ConvTSAE_forecast"].get(arm, (None, None))]
+            return [exp1["conv_fcst_smd"].get(arm, EMPTY_M), psm["ConvTSAE_forecast"].get(arm, EMPTY_M)]
         if bk == "MSCAD":
-            return [(None, None), psm["MSCAD"].get(arm, (None, None))]
+            return [exp1["mscad_smd"].get(arm, EMPTY_M), psm["MSCAD"].get(arm, EMPTY_M)]
+        if bk == "CrossAD":
+            return [exp1["crossad_smd_28"].get(arm, EMPTY_M), psm["CrossAD"].get(arm, EMPTY_M)]
         raise ValueError(bk)
 
     arm_blocks = [
@@ -457,10 +525,24 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
             "MSCAD",
             "MSCAD",
             [
-                ("A0", "No text · exact zero-init reference, d=256", None),
+                ("A0", "No text · exact zero-init ref, d=256", None),
                 ("A3_temporal", "Past window · VLM 2T'", None),
                 ("A3shuf_temporal", "Past window · shuffled VLM 2T'", None),
                 ("A3curr_temporal", "Current window · acausal VLM 2T'", "acausal"),
+            ],
+        ),
+        (
+            "CrossAD",
+            "CrossAD",
+            [
+                ("A0", "No text · multi-scale Transformer AE", None),
+                ("A3_temporal", "Past window · VLM 2T'", None),
+                ("A3shuf_temporal", "Past window · shuffled VLM 2T' / random ctrl", None),
+                *(
+                    [("A3curr_temporal", "Current window · acausal VLM 2T'", "acausal")]
+                    if ("A3curr_temporal" in exp1["crossad_smd_28"] or "A3curr_temporal" in psm["CrossAD"])
+                    else []
+                ),
             ],
         ),
     ]
@@ -473,15 +555,15 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
         r_a0 = r_blk_start + a0_idx
         matrix = [_get(bk_key, arm) for arm, _, _ in rows]
 
-        best_vals: list[float | None] = []
+        best_vals: list[list[float | None]] = [[None] * N_METRICS, [None] * N_METRICS]
         for ds_i in range(2):
-            for m_i in range(2):
+            for m_i in range(N_METRICS):
                 cands = [
                     matrix[ri][ds_i][m_i]
                     for ri, (_, _, tag) in enumerate(rows)
                     if tag != "acausal" and matrix[ri][ds_i][m_i] is not None
                 ]
-                best_vals.append(max(cands) if cands else None)
+                best_vals[ds_i][m_i] = max(cands) if cands else None
 
         for ri, (arm, note, tag) in enumerate(rows):
             row_fill = FILL_ACAUSAL if tag == "acausal" else (FILL_WM_END if tag == "wm_end" else None)
@@ -491,19 +573,17 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
             if row_fill:
                 c_arm.fill = row_fill
 
-            ws.merge_cells(start_row=cur, start_column=3, end_row=cur, end_column=6)
             c_note = ws.cell(row=cur, column=3, value=note)
-            c_note.font = Font(name=FONT_NAME, size=9, italic=(tag is not None), color="333333")
+            c_note.font = Font(name=FONT_NAME, size=8.8, italic=(tag is not None), color="333333")
             c_note.alignment = AL_LEFT
             if row_fill:
-                for cc in range(3, 7):
-                    ws.cell(row=cur, column=cc).fill = row_fill
+                c_note.fill = row_fill
 
-            for ds_i, c_base in ((0, 7), (1, 10)):
-                for m_i in range(2):
+            for ds_i, c_base in ((0, 4), (1, 11)):
+                for m_i in range(N_METRICS):
                     col = c_base + m_i
                     val = matrix[ri][ds_i][m_i]
-                    bval = best_vals[ds_i * 2 + m_i]
+                    bval = best_vals[ds_i][m_i]
                     is_best = (
                         tag != "acausal"
                         and val is not None
@@ -513,7 +593,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
                     _write_metric_cell(ws.cell(row=cur, column=col), val, FMT_4, is_best=is_best, fill=row_fill)
 
                 # Live delta vs A0 VUS-PR
-                d_col = c_base + 2
+                d_col = c_base + N_METRICS
                 v_col_l = get_column_letter(c_base)
                 d_cell = ws.cell(row=cur, column=d_col)
                 if arm == "A0" or matrix[ri][ds_i][0] is None or matrix[a0_idx][ds_i][0] is None:
@@ -536,15 +616,15 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
         bc.font = F_BLOCK
         bc.fill = FILL_WM_END if bk_key == "STREAM-VAE_wm_end" else FILL_BLOCK
         bc.alignment = AL_CENTER
-        _apply_block_borders(ws, r_blk_start, r_blk_end, 1, 12, group_breaks=[6, 9])
+        _apply_block_borders(ws, r_blk_start, r_blk_end, 1, TOTAL_COLS, group_breaks=[3, 10])
 
-    _apply_block_borders(ws, table2a_start, r_hdr2, 1, 12, group_breaks=[6, 9])
+    _apply_block_borders(ws, table2a_start, r_hdr2, 1, TOTAL_COLS, group_breaks=[3, 10])
 
-    ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=12)
+    ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=TOTAL_COLS)
     note2a = ws.cell(
         row=cur,
         column=1,
-        value="Note: Green bold = best causal variant per column within each block. Acausal current-window variants are excluded from highlights. Peach = acausal diagnostic; slate = window-mean NLL view.",
+        value="Note: Green bold = best causal variant per column within each block. Acausal current-window variants are excluded from highlights. CrossAD PSM uses full 6-metric JSON when multidataset_psm_crossad_results.json exists; otherwise screenshot VUS-PR/VUS-ROC fallback.",
     )
     note2a.font = F_NOTE
     note2a.alignment = AL_LEFT
@@ -552,13 +632,13 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     cur += 2
 
     # =========================================================================
-    # TABLE 2B: Colleague CrossAD (PSM & EXP-002 SMD concat live from disk)
+    # TABLE 2B: CrossAD Reference — PSM Paper-style & SMD Concatenated (live from crossad_smd/)
     # =========================================================================
-    ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=12)
+    ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=TOTAL_COLS)
     sec2b = ws.cell(
         row=cur,
         column=1,
-        value="Table 2B — CrossAD + ModifiedSFA + Align, Direct Plot → VLM",
+        value="Table 2B — CrossAD Reference: PSM Paper-style & SMD Concatenated, Direct Plot → VLM",
     )
     sec2b.font = F_SEC
     sec2b.fill = FILL_TITLE
@@ -566,9 +646,9 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     ws.row_dimensions[cur].height = 22
     cur += 1
 
-    # Sub-table 2B-i: PSM
-    ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=12)
-    st_psm = ws.cell(row=cur, column=1, value="2B-i. CrossAD on PSM — Step-wise vs Paper-style Scoring")
+    # Sub-table 2B-i: PSM screenshot & paper-reported reference
+    ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=TOTAL_COLS)
+    st_psm = ws.cell(row=cur, column=1, value="2B-i. CrossAD on PSM — Step-wise vs Paper-style Scoring & Published Reference")
     st_psm.font = Font(name=FONT_NAME, size=10, bold=True, color=NAVY_DARK)
     st_psm.fill = FILL_BLOCK
     st_psm.alignment = AL_LEFT
@@ -581,10 +661,10 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
         (3, 3, "Step VUS-PR"),
         (4, 4, "Paper VUS-PR"),
         (5, 5, "Paper VUS-ROC"),
-        (6, 6, "Δ Step vs Base"),
-        (7, 7, "Δ Paper vs Base"),
-        (8, 9, "% of VLM Gain from Random"),
-        (10, 12, "Observation"),
+        (6, 7, "Δ Step vs Base"),
+        (8, 9, "Δ Paper vs Base"),
+        (10, 12, "% of VLM Gain from Random"),
+        (13, TOTAL_COLS, "Observation"),
     ]
     for c1, c2, lbl in psm_headers:
         if c1 != c2:
@@ -601,7 +681,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     r_psm_a0 = cur
     r_psm_a1a = cur + 1
     r_psm_a2 = cur + 3
-    for i, (label, step_pr, pap_pr, pap_roc) in enumerate(CROSSAD_PSM):
+    for i, (label, step_pr, pap_pr, pap_roc) in enumerate(CROSSAD_PSM_SCREENSHOT):
         ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=2)
         lc = ws.cell(row=cur, column=1, value=label)
         lc.font = F_DATA_BOLD if label == "+ VLM Captions" else F_DATA
@@ -611,6 +691,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
         _write_metric_cell(ws.cell(row=cur, column=4), pap_pr, FMT_4)
         _write_metric_cell(ws.cell(row=cur, column=5), pap_roc, FMT_4)
 
+        ws.merge_cells(start_row=cur, start_column=6, end_row=cur, end_column=7)
         if i == 0 or step_pr is None:
             _write_metric_cell(ws.cell(row=cur, column=6), None)
         else:
@@ -619,19 +700,20 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
             c.font = F_DELTA
             c.alignment = AL_CENTER
 
+        ws.merge_cells(start_row=cur, start_column=8, end_row=cur, end_column=9)
         if i == 0 or pap_pr is None:
-            _write_metric_cell(ws.cell(row=cur, column=7), None)
+            _write_metric_cell(ws.cell(row=cur, column=8), None)
         else:
-            c = ws.cell(row=cur, column=7, value=f"=D{cur}-$D${r_psm_a0}")
+            c = ws.cell(row=cur, column=8, value=f"=D{cur}-$D${r_psm_a0}")
             c.number_format = FMT_DELTA
             c.font = F_DELTA
             c.alignment = AL_CENTER
 
-        ws.merge_cells(start_row=cur, start_column=8, end_row=cur, end_column=9)
+        ws.merge_cells(start_row=cur, start_column=10, end_row=cur, end_column=12)
         if i == 1:
             c_pct = ws.cell(
                 row=cur,
-                column=8,
+                column=10,
                 value=f'=IF(AND(F{r_psm_a2}<>0,ISNUMBER(F{r_psm_a2})),F{r_psm_a1a}/F{r_psm_a2},"—")',
             )
             c_pct.number_format = FMT_PCT
@@ -641,17 +723,17 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
         elif i == 3:
             c_pct2 = ws.cell(
                 row=cur,
-                column=8,
-                value=f'=IF(AND(G{r_psm_a2}<>0,ISNUMBER(G{r_psm_a2})),G{r_psm_a1a}/G{r_psm_a2},"—")',
+                column=10,
+                value=f'=IF(AND(H{r_psm_a2}<>0,ISNUMBER(H{r_psm_a2})),H{r_psm_a1a}/H{r_psm_a2},"—")',
             )
             c_pct2.number_format = FMT_PCT
             c_pct2.font = F_WARN
             c_pct2.fill = FILL_WARN
             c_pct2.alignment = AL_CENTER
         else:
-            _write_metric_cell(ws.cell(row=cur, column=8), None)
+            _write_metric_cell(ws.cell(row=cur, column=10), None)
 
-        ws.merge_cells(start_row=cur, start_column=10, end_row=cur, end_column=12)
+        ws.merge_cells(start_row=cur, start_column=13, end_row=cur, end_column=TOTAL_COLS)
         obs = {
             0: "No SFA baseline",
             1: "Step-wise: random embeddings explain 89.0% of VLM gain",
@@ -660,18 +742,18 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
             4: "Beats all CrossAD SFA variants step-wise",
             5: "Published Table 1 score, checkpoint matched",
         }[i]
-        oc = ws.cell(row=cur, column=10, value=obs)
+        oc = ws.cell(row=cur, column=13, value=obs)
         oc.font = Font(name=FONT_NAME, size=9, italic=True, color="333333")
         oc.alignment = AL_LEFT
 
         ws.row_dimensions[cur].height = 18
         cur += 1
 
-    _apply_block_borders(ws, r_psm_h, cur - 1, 1, 12, group_breaks=[2, 5, 7, 9])
+    _apply_block_borders(ws, r_psm_h, cur - 1, 1, TOTAL_COLS, group_breaks=[2, 5, 9, 12])
     cur += 1
 
-    # Sub-table 2B-ii: SMD (concat) — loaded LIVE from results/crossad_smd/
-    ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=12)
+    # Sub-table 2B-ii: SMD (concat) — moved from Main_Table, loaded LIVE from results/crossad_smd/
+    ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=TOTAL_COLS)
     st_smd = ws.cell(
         row=cur,
         column=1,
@@ -684,16 +766,29 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     cur += 1
 
     r_smd_h = cur
-    smd_headers = [
-        "Method / Variant", "Training / FiLM / Window", "Best Ep", "|γ_t|", "Best λ*",
-        "VUS-PR\nSFA Only", "VUS-PR\nBest λ", "VUS-ROC\nBest λ",
-        "AUC-ROC\nBest λ", "AUC-PR\nBest λ", "Best F1\nBest λ", "Δ VUS-PR\nSFA vs Base",
+    smd_spec = [
+        (1, 2, "Method / Variant"),
+        (3, 4, "Training / FiLM / Window"),
+        (5, 5, "Best Ep"),
+        (6, 6, "|γ_t|"),
+        (7, 7, "Best λ*"),
+        (8, 8, "VUS-PR\nSFA Only"),
+        (9, 10, "VUS-PR\nBest λ"),
+        (11, 12, "VUS-ROC\nBest λ"),
+        (13, 13, "AUC-ROC\nBest λ"),
+        (14, 14, "AUC-PR\nBest λ"),
+        (15, 15, "Best F1\nBest λ"),
+        (16, 17, "Δ VUS-PR\nSFA vs Base"),
     ]
-    for col, lbl in enumerate(smd_headers, start=1):
-        hc = ws.cell(row=r_smd_h, column=col, value=lbl)
+    for c1, c2, lbl in smd_spec:
+        if c1 != c2:
+            ws.merge_cells(start_row=r_smd_h, start_column=c1, end_row=r_smd_h, end_column=c2)
+        hc = ws.cell(row=r_smd_h, column=c1, value=lbl)
         hc.font = F_HDR_SUB
         hc.fill = FILL_SUBHDR
         hc.alignment = AL_CENTER
+        for ci in range(c1 + 1, c2 + 1):
+            ws.cell(row=r_smd_h, column=ci).fill = FILL_SUBHDR
     ws.row_dimensions[r_smd_h].height = 28
     cur += 1
 
@@ -708,25 +803,26 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     r_smd_base = cur
     for i, er in enumerate(e2_rows):
         is_main_shortcut = er["run"] == "smd_crossad_sfa_main"
+        ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=2)
         c_run = ws.cell(row=cur, column=1, value=EXP2_RUN_LABELS[er["run"]])
         c_run.font = F_DATA_BOLD if i == 0 else F_DATA
         c_run.alignment = AL_LEFT
 
-        c_msc = ws.cell(row=cur, column=2, value=EXP2_RUN_SETTINGS[er["run"]])
+        ws.merge_cells(start_row=cur, start_column=3, end_row=cur, end_column=4)
+        c_msc = ws.cell(row=cur, column=3, value=EXP2_RUN_SETTINGS[er["run"]])
         c_msc.font = Font(name=FONT_NAME, size=8.5, color="333333")
         c_msc.alignment = AL_LEFT
 
-        _write_metric_cell(ws.cell(row=cur, column=3), er["best_ep"], "0")
-
+        _write_metric_cell(ws.cell(row=cur, column=5), er["best_ep"], "0")
         _write_metric_cell(
-            ws.cell(row=cur, column=4),
+            ws.cell(row=cur, column=6),
             er["gamma_t_abs"],
             FMT_3,
             fill=(FILL_ACAUSAL if is_main_shortcut else None),
             font=(F_BAD if is_main_shortcut else F_DATA),
         )
 
-        c_lam = ws.cell(row=cur, column=5)
+        c_lam = ws.cell(row=cur, column=7)
         if er["best_lambda"] is None:
             _write_metric_cell(c_lam, None)
         else:
@@ -740,23 +836,29 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
                 c_lam.font = F_DATA_BOLD
 
         _write_metric_cell(
-            ws.cell(row=cur, column=6),
+            ws.cell(row=cur, column=8),
             er["vus_pr_lam0"],
             FMT_4,
             is_best=(abs(er["vus_pr_lam0"] - max_vus_pr_l0) < 1e-12),
             fill=(FILL_ACAUSAL if is_main_shortcut else None),
             font=(F_BAD if is_main_shortcut else None),
         )
-        _write_metric_cell(ws.cell(row=cur, column=7), er["vus_pr_best"], FMT_4, is_best=(abs(er["vus_pr_best"] - max_vus_pr_b) < 1e-12))
-        _write_metric_cell(ws.cell(row=cur, column=8), er["vus_roc_best"], FMT_4, is_best=(abs(er["vus_roc_best"] - max_vus_roc_b) < 1e-12))
-        _write_metric_cell(ws.cell(row=cur, column=9), er["auc_roc"], FMT_4, is_best=(abs(er["auc_roc"] - max_auc_roc) < 1e-12))
-        _write_metric_cell(ws.cell(row=cur, column=10), er["auc_pr"], FMT_4, is_best=(abs(er["auc_pr"] - max_auc_pr) < 1e-12))
-        _write_metric_cell(ws.cell(row=cur, column=11), er["f1_best"], FMT_4, is_best=(abs(er["f1_best"] - max_f1) < 1e-12))
 
+        ws.merge_cells(start_row=cur, start_column=9, end_row=cur, end_column=10)
+        _write_metric_cell(ws.cell(row=cur, column=9), er["vus_pr_best"], FMT_4, is_best=(abs(er["vus_pr_best"] - max_vus_pr_b) < 1e-12))
+
+        ws.merge_cells(start_row=cur, start_column=11, end_row=cur, end_column=12)
+        _write_metric_cell(ws.cell(row=cur, column=11), er["vus_roc_best"], FMT_4, is_best=(abs(er["vus_roc_best"] - max_vus_roc_b) < 1e-12))
+
+        _write_metric_cell(ws.cell(row=cur, column=13), er["auc_roc"], FMT_4, is_best=(abs(er["auc_roc"] - max_auc_roc) < 1e-12))
+        _write_metric_cell(ws.cell(row=cur, column=14), er["auc_pr"], FMT_4, is_best=(abs(er["auc_pr"] - max_auc_pr) < 1e-12))
+        _write_metric_cell(ws.cell(row=cur, column=15), er["f1_best"], FMT_4, is_best=(abs(er["f1_best"] - max_f1) < 1e-12))
+
+        ws.merge_cells(start_row=cur, start_column=16, end_row=cur, end_column=17)
         if i == 0:
-            _write_metric_cell(ws.cell(row=cur, column=12), None)
+            _write_metric_cell(ws.cell(row=cur, column=16), None)
         else:
-            cd = ws.cell(row=cur, column=12, value=f"=F{cur}-$F${r_smd_base}")
+            cd = ws.cell(row=cur, column=16, value=f"=H{cur}-$H${r_smd_base}")
             cd.number_format = FMT_DELTA
             cd.alignment = AL_CENTER
             d_val = er["vus_pr_lam0"] - e2_rows[0]["vus_pr_lam0"]
@@ -766,9 +868,9 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
         ws.row_dimensions[cur].height = 19
         cur += 1
 
-    _apply_block_borders(ws, r_smd_h, cur - 1, 1, 12, group_breaks=[2, 5, 6, 8, 11])
+    _apply_block_borders(ws, r_smd_h, cur - 1, 1, TOTAL_COLS, group_breaks=[4, 7, 8, 12, 15])
 
-    ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=12)
+    ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=TOTAL_COLS)
     n2b = ws.cell(
         row=cur,
         column=1,
@@ -779,234 +881,198 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     ws.row_dimensions[cur].height = 28
 
     col_widths_2 = {
-        1: 28, 2: 35, 3: 10.5, 4: 10.5, 5: 10.5, 6: 11.5,
-        7: 11.5, 8: 11.5, 9: 11, 10: 11, 11: 11, 12: 15,
+        1: 21, 2: 31, 3: 32,
+        4: 10, 5: 10, 6: 10, 7: 10, 8: 10, 9: 10, 10: 11,
+        11: 10, 12: 10, 13: 10, 14: 10, 15: 10, 16: 10, 17: 11,
     }
     for col, w in col_widths_2.items():
         ws.column_dimensions[get_column_letter(col)].width = w
 
-    ws.freeze_panes = "C4"
+    ws.freeze_panes = "D4"
     ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE
     ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 0
 
 
 # ---------------------------------------------------------------------------
-# Sheet 1: Main_Table (A:H — 5 Backbones × 2 Datasets: SMD & PSM, Direct VLM)
+# Sheet 1: Main_Table (A:M — LaTeX booktabs paper style, 17 rows × 2 datasets × 6 metrics)
 # ---------------------------------------------------------------------------
 
 def build_main_table(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None:
-    ws.views.sheetView[0].showGridLines = True
+    ws.views.sheetView[0].showGridLines = False
+    BT_FONT = "Times New Roman"
+    BLACK = "000000"
+    THIN_BLK = Side(style="thin", color=BLACK)
+    MED_BLK = Side(style="medium", color=BLACK)
+    BT_FILL_WHITE = PatternFill("solid", fgColor=WHITE)
 
-    ws.merge_cells("A1:H1")
-    t = ws["A1"]
-    t.value = "TSAD Multimodal FiLM Benchmark — 5 Backbones × SMD & PSM, Direct VLM"
-    t.font = F_TITLE
-    t.fill = FILL_TITLE
-    t.alignment = AL_CENTER
-    ws.row_dimensions[1].height = 30
+    f_hdr_top = Font(name=BT_FONT, size=10.5, bold=True, color=BLACK)
+    f_hdr_sub = Font(name=BT_FONT, size=10.0, bold=False, color=BLACK)
+    f_model = Font(name=BT_FONT, size=10.5, bold=False, color=BLACK)
+    f_num = Font(name=BT_FONT, size=10.5, bold=False, color=BLACK)
+    f_num_best = Font(name=BT_FONT, size=10.5, bold=True, color=BLACK)
+    f_num_second = Font(name=BT_FONT, size=10.5, bold=False, underline="single", color=BLACK)
+    f_miss = Font(name=BT_FONT, size=10.5, bold=False, color=BLACK)
+    f_note = Font(name=BT_FONT, size=9.0, italic=True, color=BLACK)
 
+    bt_headers = ("VUS-PR", "VUS-ROC", "AUPRC", "AUROC", "F1*", "PA-F1")
+    total_cols = 1 + 2 * N_METRICS  # 13 (A:M)
+
+    # Row 1: blank breathing room above \toprule (compact paper feel)
+    ws.row_dimensions[1].height = 10
+
+    # Rows 2-3: booktabs grouped header
     ws.merge_cells("A2:A3")
-    ws.merge_cells("B2:B3")
-    for col, lbl in ((1, "Backbone"), (2, "Variant")):
-        c = ws.cell(row=2, column=col, value=lbl)
-        c.font = F_HDR_MAIN
-        c.fill = FILL_TITLE
-        c.alignment = AL_CENTER
-        ws.cell(row=3, column=col).fill = FILL_TITLE
+    c_mod = ws.cell(row=2, column=1, value="Model")
+    c_mod.font = f_hdr_top
+    c_mod.alignment = AL_CENTER
+    c_mod.fill = BT_FILL_WHITE
 
-    datasets = [
-        (3, "SMD — 28 Entities"),
-        (5, "SMD — Concatenated"),
-        (7, "PSM"),
-    ]
-    for c_start, ds_name in datasets:
-        ws.merge_cells(start_row=2, start_column=c_start, end_row=2, end_column=c_start + 1)
+    for c_start, ds_name in ((2, "SMD"), (2 + N_METRICS, "PSM")):
+        ws.merge_cells(start_row=2, start_column=c_start, end_row=2, end_column=c_start + N_METRICS - 1)
         hc = ws.cell(row=2, column=c_start, value=ds_name)
-        hc.font = F_HDR_MAIN
-        hc.fill = FILL_DS
+        hc.font = f_hdr_top
         hc.alignment = AL_CENTER
-        ws.cell(row=2, column=c_start + 1).fill = FILL_DS
-        for offset, m_name in ((0, "VUS-PR"), (1, "VUS-ROC")):
-            mc = ws.cell(row=3, column=c_start + offset, value=m_name)
-            mc.font = F_HDR_SUB
-            mc.fill = FILL_SUBHDR
+        hc.fill = BT_FILL_WHITE
+        for off in range(N_METRICS):
+            mc = ws.cell(row=3, column=c_start + off, value=bt_headers[off])
+            mc.font = f_hdr_sub
             mc.alignment = AL_CENTER
+            mc.fill = BT_FILL_WHITE
+
     ws.row_dimensions[2].height = 22
     ws.row_dimensions[3].height = 20
-    _apply_block_borders(ws, 2, 3, 1, 8, group_breaks=[2, 4, 6])
+
+    # Header borders: \toprule, \cmidrule under SMD/PSM, \midrule under row 3, vertical dividers right of A and G
+    for c in range(1, total_cols + 1):
+        right_div = THIN_BLK if c in (1, 1 + N_METRICS) else None
+        top_c2 = MED_BLK
+        bot_c2 = THIN_BLK if c >= 2 else None
+        ws.cell(row=2, column=c).border = Border(top=top_c2, bottom=bot_c2, right=right_div)
+        ws.cell(row=2, column=c).fill = BT_FILL_WHITE
+        ws.cell(row=3, column=c).border = Border(bottom=THIN_BLK, right=right_div)
+        ws.cell(row=3, column=c).fill = BT_FILL_WHITE
 
     psm = exp1["psm"]
+    pca_smd = exp1["pca_smd"]
     sv_smd = exp1["sv_smd_ep"]
     cr = exp1["conv_recon_smd"]
     cf = exp1["conv_fcst_smd"]
+    ms_smd = exp1["mscad_smd"]
+    ca_smd = exp1["crossad_smd_28"]
 
-    e2_base = exp2["by_run"]["baseline_smd"]
-    e2_a4 = exp2["by_run"]["A4_random_ctrl"]
-    e2_a2 = exp2["by_run"]["A2_temporal_only"]
+    def _p(d: dict[str, tuple[float | None, ...]], arm: str) -> tuple[float | None, ...]:
+        return d.get(arm, EMPTY_M)
 
-    EMPTY = (None, None)
+    def _row_vals(smd_t: tuple[float | None, ...], psm_t: tuple[float | None, ...]) -> list[float | None]:
+        return [None if v is None else v * 100.0 for v in (*smd_t, *psm_t)]
 
-    def _p(d: dict[str, tuple[float | None, float | None]], arm: str) -> tuple[float | None, float | None]:
-        return d.get(arm, EMPTY)
-
-    def _row_pairs(*pairs: tuple[float | None, float | None]) -> list[float | None]:
-        out: list[float | None] = []
-        for p in pairs:
-            out.append(p[0])
-            out.append(p[1])
-        return out
-
-    blocks: list[tuple[str, bool, list[tuple[str, str, list[float | None]]]]] = [
-        (
-            "Reference",
-            True,
-            [
-                ("PCA-Error", "model", _row_pairs(EMPTY, EMPTY, psm["PCA-Error"])),
-                ("DLinear", "model", _row_pairs(_p(cf, "DLinear"), EMPTY, _p(psm["ConvTSAE_forecast"], "DLinear"))),
-                ("CrossAD — Paper Reported", "model", _row_pairs(EMPTY, (e2_base["vus_pr_best"], e2_base["vus_roc_best"]), (0.5596, 0.7302))),
-            ],
-        ),
-        (
-            "STREAM-VAE",
-            False,
-            [
-                ("Backbone Only", "model", _row_pairs(_p(sv_smd, "A0"), EMPTY, _p(psm["STREAM-VAE"], "A0"))),
-                ("+ Numeric Stats", "model", _row_pairs(_p(sv_smd, "A1b"), EMPTY, _p(psm["STREAM-VAE"], "A1b"))),
-                ("+ Shuffled VLM Captions", "model", _row_pairs(_p(sv_smd, "A3shuf_temporal"), EMPTY, _p(psm["STREAM-VAE"], "A3shuf_temporal"))),
-                ("+ VLM Captions — Temporal FiLM*", "text", _row_pairs(_p(sv_smd, "A3_temporal"), EMPTY, _p(psm["STREAM-VAE"], "A3_temporal"))),
-                ("Δ VLM vs Backbone Only", "delta", [None] * 6),
-            ],
-        ),
-        (
-            "ConvTSAE\nReconstruction",
-            False,
-            [
-                ("Backbone Only", "model", _row_pairs(_p(cr, "A0"), EMPTY, _p(psm["ConvTSAE_recon"], "A0"))),
-                ("+ Shuffled VLM Captions", "model", _row_pairs(_p(cr, "A3shuf_temporal"), EMPTY, _p(psm["ConvTSAE_recon"], "A3shuf_temporal"))),
-                ("+ VLM Captions — Temporal FiLM*", "text", _row_pairs(_p(cr, "A3_temporal"), EMPTY, _p(psm["ConvTSAE_recon"], "A3_temporal"))),
-                ("Δ VLM vs Backbone Only", "delta", [None] * 6),
-            ],
-        ),
-        (
-            "ConvTSAE\nForecasting, H=16",
-            False,
-            [
-                ("Backbone Only", "model", _row_pairs(_p(cf, "A0"), EMPTY, _p(psm["ConvTSAE_forecast"], "A0"))),
-                ("+ Shuffled VLM Captions", "model", _row_pairs(_p(cf, "A3shuf_temporal"), EMPTY, _p(psm["ConvTSAE_forecast"], "A3shuf_temporal"))),
-                ("+ VLM Captions — Temporal FiLM*", "text", _row_pairs(_p(cf, "A3_temporal"), EMPTY, _p(psm["ConvTSAE_forecast"], "A3_temporal"))),
-                ("Δ VLM vs Backbone Only", "delta", [None] * 6),
-            ],
-        ),
-        (
-            "MSCAD",
-            False,
-            [
-                ("Backbone Only", "model", _row_pairs(EMPTY, EMPTY, _p(psm["MSCAD"], "A0"))),
-                ("+ Shuffled VLM Captions", "model", _row_pairs(EMPTY, EMPTY, _p(psm["MSCAD"], "A3shuf_temporal"))),
-                ("+ VLM Captions — Temporal FiLM*", "text", _row_pairs(EMPTY, EMPTY, _p(psm["MSCAD"], "A3_temporal"))),
-                ("Δ VLM vs Backbone Only", "delta", [None] * 6),
-            ],
-        ),
-        (
-            "CrossAD",
-            False,
-            [
-                ("Backbone Only", "model", _row_pairs(EMPTY, (e2_base["vus_pr_best"], e2_base["vus_roc_best"]), (0.4955, 0.6922))),
-                ("+ Random Embeddings", "model", _row_pairs(EMPTY, (e2_a4["vus_pr_best"], e2_a4["vus_roc_best"]), (0.5408, 0.7112))),
-                ("+ VLM Captions — Temporal FiLM**", "text", _row_pairs(EMPTY, (e2_a2["vus_pr_best"], e2_a2["vus_roc_best"]), (0.5559, 0.7222))),
-                ("Δ VLM vs Backbone Only", "delta", [None] * 6),
-            ],
-        ),
+    groups: list[list[tuple[str, list[float | None]]]] = [
+        [
+            ("PCA-Error", _row_vals(pca_smd, psm["PCA-Error"])),
+            ("DLinear", _row_vals(_p(cf, "DLinear"), _p(psm["ConvTSAE_forecast"], "DLinear"))),
+        ],
+        [
+            ("STREAM-VAE", _row_vals(_p(sv_smd, "A0"), _p(psm["STREAM-VAE"], "A0"))),
+            ("STREAM-VAE + Shuffled VLM", _row_vals(_p(sv_smd, "A3shuf_temporal"), _p(psm["STREAM-VAE"], "A3shuf_temporal"))),
+            ("STREAM-VAE + VLM FiLM", _row_vals(_p(sv_smd, "A3_temporal"), _p(psm["STREAM-VAE"], "A3_temporal"))),
+        ],
+        [
+            ("ConvTSAE Recon", _row_vals(_p(cr, "A0"), _p(psm["ConvTSAE_recon"], "A0"))),
+            ("ConvTSAE Recon + Shuffled VLM", _row_vals(_p(cr, "A3shuf_temporal"), _p(psm["ConvTSAE_recon"], "A3shuf_temporal"))),
+            ("ConvTSAE Recon + VLM FiLM", _row_vals(_p(cr, "A3_temporal"), _p(psm["ConvTSAE_recon"], "A3_temporal"))),
+        ],
+        [
+            ("ConvTSAE Forecast", _row_vals(_p(cf, "A0"), _p(psm["ConvTSAE_forecast"], "A0"))),
+            ("ConvTSAE Forecast + Shuffled VLM", _row_vals(_p(cf, "A3shuf_temporal"), _p(psm["ConvTSAE_forecast"], "A3shuf_temporal"))),
+            ("ConvTSAE Forecast + VLM FiLM", _row_vals(_p(cf, "A3_temporal"), _p(psm["ConvTSAE_forecast"], "A3_temporal"))),
+        ],
+        [
+            ("MSCAD", _row_vals(_p(ms_smd, "A0"), _p(psm["MSCAD"], "A0"))),
+            ("MSCAD + Shuffled VLM", _row_vals(_p(ms_smd, "A3shuf_temporal"), _p(psm["MSCAD"], "A3shuf_temporal"))),
+            ("MSCAD + VLM FiLM", _row_vals(_p(ms_smd, "A3_temporal"), _p(psm["MSCAD"], "A3_temporal"))),
+        ],
+        [
+            ("CrossAD", _row_vals(_p(ca_smd, "A0"), _p(psm["CrossAD"], "A0"))),
+            ("CrossAD + Shuffled/Random", _row_vals(_p(ca_smd, "A3shuf_temporal"), _p(psm["CrossAD"], "A3shuf_temporal"))),
+            ("CrossAD + VLM FiLM", _row_vals(_p(ca_smd, "A3_temporal"), _p(psm["CrossAD"], "A3_temporal"))),
+        ],
     ]
+
+    flat_rows: list[tuple[str, list[float | None], bool, bool]] = []
+    for gi, grp in enumerate(groups):
+        is_last_grp = gi == len(groups) - 1
+        for ri, (label, vals) in enumerate(grp):
+            is_last_in_grp = ri == len(grp) - 1
+            flat_rows.append((label, vals, is_last_in_grp and not is_last_grp, is_last_in_grp and is_last_grp))
+
+    # Rank top-2 distinct values per column across all 17 rows (rounded to 2 decimals to match display)
+    n_data_cols = 2 * N_METRICS
+    top1: list[float | None] = [None] * n_data_cols
+    top2: list[float | None] = [None] * n_data_cols
+    for ci in range(n_data_cols):
+        uniq = sorted({round(vals[ci], 2) for _, vals, _, _ in flat_rows if vals[ci] is not None}, reverse=True)
+        if len(uniq) >= 1:
+            top1[ci] = uniq[0]
+        if len(uniq) >= 2:
+            top2[ci] = uniq[1]
 
     cur = 4
-    for bk_label, is_ref, rows in blocks:
-        r_blk_start = cur
-        best_per_col: list[float | None] = [None] * 6
-        if not is_ref:
-            for ci in range(6):
-                cands = [r_vals[ci] for _, rt, r_vals in rows if rt != "delta" and r_vals[ci] is not None]
-                best_per_col[ci] = max(cands) if cands else None
+    for label, vals, draw_grp_mid, draw_bottom in flat_rows:
+        bot = MED_BLK if draw_bottom else (THIN_BLK if draw_grp_mid else None)
+        c_lbl = ws.cell(row=cur, column=1, value=label)
+        c_lbl.font = f_model
+        c_lbl.alignment = Alignment(horizontal="left", vertical="center", indent=1)
+        c_lbl.fill = BT_FILL_WHITE
+        c_lbl.border = Border(bottom=bot, right=THIN_BLK)
 
-        r_a0 = r_blk_start
-        text_idx = next((i for i, (_, rt, _) in enumerate(rows) if rt == "text"), 0)
-        r_text = r_blk_start + text_idx
-
-        for variant_label, r_type, r_vals in rows:
-            c_var = ws.cell(row=cur, column=2, value=variant_label)
-            if r_type == "delta":
-                c_var.font = F_DELTA
-                c_var.fill = FILL_DELTA
-                c_var.alignment = AL_LEFT
-                for ci in range(6):
-                    col = 3 + ci
-                    col_l = get_column_letter(col)
-                    cell = ws.cell(
-                        row=cur,
-                        column=col,
-                        value=f'=IF(AND(ISNUMBER({col_l}{r_text}),ISNUMBER({col_l}{r_a0})),{col_l}{r_text}-{col_l}{r_a0},"—")',
-                    )
-                    cell.number_format = FMT_DELTA
-                    cell.alignment = AL_CENTER
-                    cell.fill = FILL_DELTA
-
-                    v_t = rows[text_idx][2][ci]
-                    v_0 = rows[0][2][ci]
-                    if v_t is not None and v_0 is not None:
-                        diff = v_t - v_0
-                        cell.font = F_DELTA_POS if diff > 0.005 else (F_DELTA_NEG if diff < -0.005 else F_DELTA)
-                    else:
-                        cell.font = F_DATA_MUTED
-                ws.row_dimensions[cur].height = 19
+        for ci, val in enumerate(vals):
+            col = 2 + ci
+            right_div = THIN_BLK if col == 1 + N_METRICS else None
+            cell = ws.cell(row=cur, column=col)
+            cell.fill = BT_FILL_WHITE
+            cell.border = Border(bottom=bot, right=right_div)
+            if val is None:
+                cell.value = "-"
+                cell.font = f_miss
+                cell.alignment = AL_CENTER
             else:
-                c_var.font = F_DATA
-                c_var.alignment = AL_LEFT
-                if is_ref:
-                    c_var.fill = FILL_WHITE
-                for ci in range(6):
-                    col = 3 + ci
-                    val = r_vals[ci]
-                    is_best = (
-                        not is_ref
-                        and val is not None
-                        and best_per_col[ci] is not None
-                        and abs(val - best_per_col[ci]) < 1e-12
-                    )
-                    _write_metric_cell(ws.cell(row=cur, column=col), val, FMT_4, is_best=is_best)
-                ws.row_dimensions[cur].height = 20
-            cur += 1
+                rval = round(val, 2)
+                cell.value = val
+                cell.number_format = "0.00"
+                cell.alignment = AL_CENTER
+                if top1[ci] is not None and rval == top1[ci]:
+                    cell.font = f_num_best
+                elif top2[ci] is not None and rval == top2[ci]:
+                    cell.font = f_num_second
+                else:
+                    cell.font = f_num
 
-        r_blk_end = cur - 1
-        ws.merge_cells(start_row=r_blk_start, start_column=1, end_row=r_blk_end, end_column=1)
-        bc = ws.cell(row=r_blk_start, column=1, value=bk_label)
-        bc.font = F_BLOCK
-        bc.fill = FILL_BLOCK
-        bc.alignment = AL_CENTER
-        _apply_block_borders(ws, r_blk_start, r_blk_end, 1, 8, group_breaks=[2, 4, 6])
-
-    cur += 1
-    footnotes = [
-        "Protocols & Reading Guide:",
-        "1. Scope: SMD & PSM with the Direct Plot → VLM → CLIP pipeline, seed=42. Uncaptioned datasets and cluster-summary text banks are excluded from this table.",
-        "2. SMD — 28 Entities = macro average over 28 individual server machines, eval_stride=1, causal endpoint scoring. SMD — Concatenated = single concatenated test series following CrossAD protocol. Do not compare across these two columns directly.",
-        "3. * EXP-001 VLM Captions — Temporal FiLM uses causal preceding-block lookup with zero leak into the current window, benchmarked against Backbone Only, Numeric Stats, and Shuffled VLM Captions. On SMD — 28 Entities, VLM Captions ≈ Shuffled VLM Captions across STREAM-VAE & ConvTSAE.",
-        "4. ** CrossAD loads SMD — Concatenated live from results/crossad_smd/. At best λ=0.05 it reaches 0.2351/0.8530; fair λ=0.00 SFA-only is 0.2345/0.8581. On PSM paper-style scoring, Random Embeddings explain 75.0% of the VLM gain, 89.0% step-wise, and PCA-Error 0.5423 beats all SFA variants.",
-        "5. Green bold = best variant within each backbone block per column. Green/red italic Δ = |Δ| > 0.005 vs Backbone Only. Full ablations, acausal current-window diagnostics, |γ_t| Identity Shortcut evidence, and MoE gating are in Full_Ablations.",
-    ]
-    for idx, line in enumerate(footnotes):
-        ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=8)
-        fc = ws.cell(row=cur, column=1, value=line)
-        fc.font = Font(name=FONT_NAME, size=9, bold=(idx == 0), italic=(idx > 0), color="333333")
-        fc.alignment = AL_LEFT_TOP
-        ws.row_dimensions[cur].height = 17 if idx == 0 else (34 if idx in (3, 4) else 26)
+        ws.row_dimensions[cur].height = 18.5
         cur += 1
 
-    col_widths_1 = {1: 22, 2: 33, 3: 15, 4: 13, 5: 15, 6: 13, 7: 13, 8: 13}
-    for col, w in col_widths_1.items():
-        ws.column_dimensions[get_column_letter(col)].width = w
+    # 3 crisp italic footnotes below \bottomrule
+    ws.row_dimensions[cur].height = 6
+    cur += 1
+    footnotes = [
+        "All metrics are reported in % (0–100 scale); bold marks the best result and underline marks the second-best per column. Missing entries (-) await Colab gap-fill runs.",
+        "SMD reports 28-entity macro average under causal endpoint scoring (seed=42); Direct Plot → VLM → CLIP captions use strict causal preceding-block lookup with zero leak. F1* denotes point-wise best F1 without Point Adjustment.",
+        "PA-F1 is included strictly for parity with legacy papers (Point Adjustment inflates noisy scores near ~90%+); judge gains primarily by VUS-PR, AUPRC, and F1*. Full Δ tables, Numeric Stats, SMD Concatenated, CrossAD Paper Reported, and Identity Shortcut diagnostics live in Full_Ablations.",
+    ]
+    for line in footnotes:
+        ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=total_cols)
+        fc = ws.cell(row=cur, column=1, value=line)
+        fc.font = f_note
+        fc.fill = BT_FILL_WHITE
+        fc.alignment = AL_LEFT_TOP
+        ws.row_dimensions[cur].height = 15 if line == footnotes[0] else 24
+        cur += 1
 
-    ws.freeze_panes = "C4"
+    ws.column_dimensions["A"].width = 30
+    for c in range(2, total_cols + 1):
+        ws.column_dimensions[get_column_letter(c)].width = 9.0
+
+    ws.freeze_panes = "B4"
     ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE
     ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 1
@@ -1031,7 +1097,12 @@ def main() -> None:
     wb.save(out_path)
     print(f"Saved workbook: {out_path} ({out_path.stat().st_size:,} bytes)")
     print(f"Sheets: {wb.sheetnames}")
-    print(f"EXP-002 runs loaded live: {len(exp2['rows'])} (incl. baseline)")
+    print(
+        f"Gap-fill JSONs loaded: mscad_smd={exp1['has_mscad_smd']}, "
+        f"crossad_smd_28={exp1['has_crossad_smd_28']}, "
+        f"psm_crossad_json={exp1['has_psm_crossad_json']}"
+    )
+    print(f"CrossAD SMD (concat) runs loaded live: {len(exp2['rows'])} (incl. baseline)")
 
 
 if __name__ == "__main__":

@@ -41,6 +41,7 @@ from raw_caption_bank import lookup_raw_caption_embs
 from src.backbones.conv_ae import ConvTSAE, DLinearForecaster, persistence_forecast
 from src.backbones.crossad_sfa import CrossADSFA
 from src.backbones.divad_sfa import DivadSFA, clip_grad_per_param_
+from src.backbones.mscad_sfa import MSCADSFA, train_and_eval_mscad
 from src.backbones.streamvae_sfa import StreamVAESFA, streamvae_loss, update_controlvae_beta
 from src.sfa.clip_text_encoder import CLIPTextEncoder
 from src.sfa.fusion import AdaptiveFusion
@@ -965,6 +966,7 @@ def _train_and_eval_crossad(
     n_heads_override: int | None = None,
     bank_size_override: int | None = None,
     train_stride_override: int | None = None,
+    eval_stride_override: int | None = None,
     batch_size_override: int | None = None,
     log_fn: Any = None,
 ) -> dict[str, Any]:
@@ -976,6 +978,7 @@ def _train_and_eval_crossad(
     cond_source = str(cfg["data"].get("cond_source", "past"))
     win_size = int(win_size_override if win_size_override is not None else ca_cfg["win_size"])
     tr_stride = int(train_stride_override if train_stride_override is not None else ca_cfg["train_stride"])
+    ev_stride = int(eval_stride_override if eval_stride_override is not None else ca_cfg.get("eval_stride", 1))
     val_ratio = float(cfg["data"]["val_ratio"])
     epochs = int(epochs_override if epochs_override is not None else ca_cfg["epochs"])
     batch_size = int(batch_size_override if batch_size_override is not None else ca_cfg["batch_size"])
@@ -998,7 +1001,7 @@ def _train_and_eval_crossad(
         len(train_np), win_size, stride=tr_stride, require_past=(cond_source == "past"), cond_source=cond_source
     )
     te_in, te_cond = make_recon_indices(
-        len(test_np), win_size, stride=1, require_past=False, cond_source=cond_source
+        len(test_np), win_size, stride=ev_stride, require_past=False, cond_source=cond_source
     )
     n_tr, _ = _split_train_val_len(len(all_in), val_ratio)
     tr_in, va_in = all_in[:n_tr], all_in[n_tr:]
@@ -1159,24 +1162,63 @@ def _train_and_eval_crossad(
     model.eval()
 
     ep_mse_chunks, wm_mse_chunks, te_ent_vals = [], [], []
+    full_len = len(test_np)
+    ov_sum = np.zeros(full_len, dtype=np.float64) if ev_stride > 1 else None
+    ov_cnt = np.zeros(full_len, dtype=np.float64) if ev_stride > 1 else None
     with torch.inference_mode():
         for start in range(0, len(te_in_t), eval_batch_size):
             sel = torch.arange(start, min(start + eval_batch_size, len(te_in_t)), device=device)
             x_in, cond, ent = get_batch(test_s, te_in_t, te_co_t, te_feats_t, te_raw_t, sel)
             with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
                 pt_score = model.infer(x_in, cond=cond).mean(dim=-1)  # (B, W)
-            ep_mse_chunks.append(pt_score[:, -1].cpu().numpy())
-            wm_mse_chunks.append(pt_score.mean(dim=-1).cpu().numpy())
+            pt_np = pt_score.float().cpu().numpy()
+            ep_mse_chunks.append(pt_np[:, -1])
+            wm_mse_chunks.append(pt_np.mean(axis=-1))
+            if ov_sum is not None and ov_cnt is not None:
+                starts_np = te_in[start : start + len(sel)]
+                for bi, s_pos in enumerate(starts_np):
+                    ov_sum[s_pos : s_pos + win_size] += pt_np[bi]
+                    ov_cnt[s_pos : s_pos + win_size] += 1.0
             if ent is not None:
                 te_ent_vals.append(float(ent.mean().item()))
 
+    ep_arr = np.concatenate(ep_mse_chunks, axis=0)
     wm_arr = np.concatenate(wm_mse_chunks, axis=0)
-    ep_mse_s, wm_end_s = align_recon_scores(np.concatenate(ep_mse_chunks, axis=0), wm_arr, len(test_np), win_size)
-    wm_ctr_s = _align_center_pad(wm_arr, win_size, len(test_np))
-
-    m_ep_mse = evaluate_all(test_label, ep_mse_s, max_buffer=max_buffer)
-    m_wm_end = evaluate_all(test_label, wm_end_s, max_buffer=max_buffer)
-    m_wm_ctr = evaluate_all(test_label, wm_ctr_s, max_buffer=max_buffer)
+    metrics_by_view: dict[str, dict[str, float]] = {}
+    if ev_stride == 1:
+        ep_mse_s, wm_end_s = align_recon_scores(ep_arr, wm_arr, full_len, win_size)
+        wm_ctr_s = _align_center_pad(wm_arr, win_size, full_len)
+        m_ep_mse = evaluate_all(test_label, ep_mse_s, max_buffer=max_buffer)
+        m_wm_end = evaluate_all(test_label, wm_end_s, max_buffer=max_buffer)
+        m_wm_ctr = evaluate_all(test_label, wm_ctr_s, max_buffer=max_buffer)
+        metrics_by_view = {
+            "endpoint_mse": m_ep_mse,
+            "win_mean_end": m_wm_end,
+            "win_mean_center": m_wm_ctr,
+        }
+    else:
+        assert ov_sum is not None and ov_cnt is not None
+        end_pos = te_in + (win_size - 1)
+        all_pos = np.arange(full_len)
+        ep_mse_s = np.interp(all_pos, end_pos, ep_arr).astype(np.float32)
+        wm_end_s = np.interp(all_pos, end_pos, wm_arr).astype(np.float32)
+        dense_wm = np.interp(np.arange(full_len - win_size + 1), te_in, wm_arr).astype(np.float32)
+        wm_ctr_s = _align_center_pad(dense_wm, win_size, full_len)
+        valid = ov_cnt > 0
+        ov_arr = np.zeros(full_len, dtype=np.float32)
+        ov_arr[valid] = (ov_sum[valid] / ov_cnt[valid]).astype(np.float32)
+        if not np.all(valid):
+            ov_arr = np.interp(all_pos, all_pos[valid], ov_arr[valid]).astype(np.float32)
+        m_ep_mse = evaluate_all(test_label, ep_mse_s, max_buffer=max_buffer)
+        m_wm_end = evaluate_all(test_label, wm_end_s, max_buffer=max_buffer)
+        m_wm_ctr = evaluate_all(test_label, wm_ctr_s, max_buffer=max_buffer)
+        m_ov = evaluate_all(test_label, ov_arr, max_buffer=max_buffer)
+        metrics_by_view = {
+            "endpoint_mse": m_ep_mse,
+            "win_mean_end": m_wm_end,
+            "win_mean_center": m_wm_ctr,
+            "overlap_mean": m_ov,
+        }
 
     if te_ent_vals:
         last_diag["test_norm_entropy"] = float(np.mean(te_ent_vals))
@@ -1187,9 +1229,10 @@ def _train_and_eval_crossad(
     if log_fn is not None:
         disp_name = f"{arm_name}_{sfa_mode}" if (use_sfa and sfa_mode is not None) else arm_name
         diag_str = (" | " + ", ".join(f"{k}={v:.4f}" for k, v in last_diag.items())) if last_diag else ""
+        ov_str = f", ov={metrics_by_view['overlap_mean']['VUS-PR']:.4f}" if "overlap_mean" in metrics_by_view else ""
         log_fn(
             f"  [{disp_name:15s}] ep_mse={m_ep_mse['VUS-PR']:.4f} (wm_end={m_wm_end['VUS-PR']:.4f}, "
-            f"wm_ctr={m_wm_ctr['VUS-PR']:.4f}) AUPRC={m_ep_mse['AUPRC']:.4f} "
+            f"wm_ctr={m_wm_ctr['VUS-PR']:.4f}{ov_str}) AUPRC={m_ep_mse['AUPRC']:.4f} "
             f"best_ep={best_epoch}/{epochs} val={best_score:.4f} ({elapsed:.1f}s){diag_str}"
         )
 
@@ -1197,13 +1240,10 @@ def _train_and_eval_crossad(
         "arm": arm_name,
         "backbone": "crossad",
         "win_size": win_size,
+        "eval_stride": ev_stride,
         "metrics": m_ep_mse,
         "metrics_secondary": m_wm_end,
-        "metrics_by_view": {
-            "endpoint_mse": m_ep_mse,
-            "win_mean_end": m_wm_end,
-            "win_mean_center": m_wm_ctr,
-        },
+        "metrics_by_view": metrics_by_view,
         "train_loss_last": last_train_loss,
         "best_val_score": best_score,
         "best_epoch": best_epoch,
@@ -1625,6 +1665,131 @@ def run_smoke_divad(cfg: dict[str, Any], log: Any) -> None:
     log("=== DIVAD STAGE SMOKE PASSED ===")
 
 
+def _train_and_eval_mscad(
+    arm_name: str,
+    train_np: np.ndarray,
+    test_np: np.ndarray,
+    test_label: np.ndarray,
+    cfg: dict[str, Any],
+    device: torch.device,
+    seed: int,
+    router: SemanticBankGuidance | None = None,
+    extractor: WindowFeatureExtractor | None = None,
+    raw_caption_entry: dict[str, Any] | None = None,
+    raw_caption_mode: str | None = None,
+    sfa_mode: str | None = None,
+    eval_stride_override: int | None = None,
+    batch_size_override: int | None = None,
+    log_fn: Any = None,
+) -> dict[str, Any]:
+    """Train & evaluate MSCAD (2026_Guo_MSCAD) + plug-in ModifiedSFA using cfg['mscad']."""
+    ms_cfg = cfg["mscad"]
+    return train_and_eval_mscad(
+        arm_name=arm_name,
+        train_np=train_np,
+        test_np=test_np,
+        test_label=test_label,
+        device=device,
+        seed=seed,
+        win_size=int(ms_cfg["win_size"]),
+        patch_sizes=tuple(int(p) for p in ms_cfg["patch_sizes"]),
+        d_model=int(ms_cfg["d_model"]),
+        n_heads=int(ms_cfg["n_heads"]),
+        n_layers_per_scale=int(ms_cfg["n_layers_per_scale"]),
+        bridge_depth=int(ms_cfg["bridge_depth"]),
+        dropout=float(ms_cfg["dropout"]),
+        train_stride=int(ms_cfg["train_stride"]),
+        eval_stride=int(eval_stride_override if eval_stride_override is not None else ms_cfg["eval_stride"]),
+        val_ratio=float(ms_cfg["val_ratio"]),
+        epochs=int(ms_cfg["epochs"]),
+        patience=int(ms_cfg["patience"]),
+        batch_size=int(batch_size_override if batch_size_override is not None else ms_cfg["batch_size"]),
+        eval_batch_size=int(ms_cfg["eval_batch_size"]),
+        lr=float(ms_cfg["lr"]),
+        max_buffer=int(cfg["training"]["max_buffer"]),
+        sfa_mode=sfa_mode or "temporal",
+        sfa_hidden=int(ms_cfg["sfa_hidden"]),
+        router=router,
+        extractor=extractor,
+        raw_caption_entry=raw_caption_entry,
+        raw_caption_mode=raw_caption_mode,
+        log_fn=log_fn,
+    )
+
+
+def run_smoke_mscad(cfg: dict[str, Any], log: Any) -> None:
+    ms_cfg = cfg["mscad"]
+    win_size = int(ms_cfg["win_size"])
+    log(f"=== STAGE SMOKE (MSCAD + ModifiedSFA, win_size={win_size}) ===")
+    seed = int(cfg["seed"])
+    set_seed(seed)
+    smd_root = _resolve_smd_root(cfg)
+    if (smd_root / "train" / "machine-1-1.txt").is_file():
+        tr, te, lb = load_smd_machine(smd_root, "machine-1-1")
+        tr_s, te_s, lb_s = tr[:640, :4], te[:512, :4], lb[:512].copy()
+        if lb_s.sum() == 0:
+            lb_s[250:290] = 1
+            te_s[250:290] += 5.0
+    else:
+        log("  [INFO] SMD machine-1-1 not found locally; using deterministic synthetic 4-ch series for smoke test.")
+        rng = np.random.default_rng(seed)
+        t_tr = np.linspace(0, 20 * math.pi, 640, dtype=np.float32)[:, None]
+        t_te = np.linspace(0, 16 * math.pi, 512, dtype=np.float32)[:, None]
+        phase = rng.uniform(0, 2 * math.pi, size=(1, 4)).astype(np.float32)
+        tr_s = (np.sin(t_tr + phase) + 0.1 * rng.standard_normal((640, 4))).astype(np.float32)
+        te_s = (np.sin(t_te + phase) + 0.1 * rng.standard_normal((512, 4))).astype(np.float32)
+        lb_s = np.zeros(512, dtype=np.int64)
+        lb_s[250:290] = 1
+        te_s[250:290] += 5.0
+
+    # 1. Exact zero-init parity check (A2 vs A0 sharing base weights)
+    m0 = MSCADSFA(
+        win_size=win_size, patch_sizes=tuple(int(p) for p in ms_cfg["patch_sizes"]),
+        d_model=32, n_heads=2, n_layers_per_scale=1, bridge_depth=1, dropout=0.0, cond_dim=None,
+    ).eval()
+    m2 = MSCADSFA(
+        win_size=win_size, patch_sizes=tuple(int(p) for p in ms_cfg["patch_sizes"]),
+        d_model=32, n_heads=2, n_layers_per_scale=1, bridge_depth=1, dropout=0.0,
+        cond_dim=512, sfa_hidden=32, sfa_mode="temporal", zero_init_sfa=True,
+    ).eval()
+    m2.load_state_dict(m0.state_dict(), strict=False)
+    with torch.no_grad():
+        xd = torch.randn(2, win_size, 1)
+        _, s0 = m0(xd)
+        _, s2 = m2(xd, cond=torch.randn(2, 512))
+        diff = (s2 - s0).abs().max().item()
+    assert diff < 1e-6, f"MSCADSFA zero-init parity FAILED: {diff}"
+    log(f"  [PASS] MSCADSFA zero-init parity max|A2 - A0| = {diff:.2e}")
+
+    # 2. 2-epoch smoke on A0 & A3_temporal with mock raw caption bank
+    def _mock_split(n_pts: int, n_blk: int) -> dict[str, Any]:
+        edges = np.linspace(0, n_pts, n_blk + 1, dtype=np.int64)
+        embs = F.normalize(torch.randn(n_blk, 512), dim=-1)
+        return {
+            "starts": edges[:-1],
+            "ends": edges[1:],
+            "embs": embs,
+            "shuf_perm": np.random.default_rng(seed).permutation(n_blk).astype(np.int64),
+        }
+
+    mock_raw = {"train": _mock_split(len(tr_s), 5), "test": _mock_split(len(te_s), 4)}
+    smoke_cfg = copy.deepcopy(cfg)
+    smoke_cfg["mscad"].update({
+        "d_model": 32, "n_heads": 2, "n_layers_per_scale": 1, "bridge_depth": 1,
+        "train_stride": 32, "eval_stride": 16, "epochs": 2, "patience": 2,
+        "batch_size": 32, "eval_batch_size": 64, "sfa_hidden": 32,
+    })
+    dev = torch.device("cpu")
+    for arm, r_entry, r_mode in [("A0", None, None), ("A3_temporal", mock_raw, "past")]:
+        res = _train_and_eval_mscad(
+            arm, tr_s, te_s, lb_s, smoke_cfg, dev, seed,
+            raw_caption_entry=r_entry, raw_caption_mode=r_mode, sfa_mode="temporal", log_fn=log,
+        )
+        assert math.isfinite(res["metrics"]["VUS-PR"])
+        assert all(math.isfinite(v["VUS-PR"]) for v in res["metrics_by_view"].values())
+    log("=== MSCAD STAGE SMOKE PASSED ===")
+
+
 def _verdict_stage0b(rows: list[dict[str, Any]]) -> dict[str, Any]:
     by_arm: dict[str, list[float]] = {}
     diags_a2: list[dict[str, float]] = []
@@ -1673,11 +1838,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="EXP-001 TS-SFA runner")
     parser.add_argument("--config", default=str(HERE / "config.yaml"))
     parser.add_argument("--stage", required=True, choices=["smoke", "0a", "0b", "1"])
-    parser.add_argument("--backbone", default="conv", choices=["conv", "streamvae", "crossad", "divad"])
+    parser.add_argument("--backbone", default="conv", choices=["conv", "streamvae", "crossad", "divad", "mscad"])
     parser.add_argument("--es-mode", default=None, choices=["val_nll", "val_loss"])
     parser.add_argument("--sfa-gate-moe", action="store_true")
     parser.add_argument("--task", default=None, choices=["reconstruction", "forecasting"])
     parser.add_argument("--cond-source", default=None, choices=["past", "curr"])
+    parser.add_argument("--eval-stride", type=int, default=None, help="Optional eval_stride override for crossad/mscad.")
+    parser.add_argument("--batch-size", type=int, default=None, help="Optional batch_size override for crossad/mscad.")
     parser.add_argument("--machines", default=None, help="Comma-separated SMD machines.")
     parser.add_argument("--shard", default=None, help="Optional shard idx/total (e.g. 0/2) for Colab MPS.")
     parser.add_argument("--seed", type=int, default=None)
@@ -1713,7 +1880,7 @@ def main() -> None:
     if args.sfa_gate_moe:
         cfg["streamvae"]["sfa_gate_moe"] = True
     backbone = args.backbone
-    if backbone in {"streamvae", "crossad", "divad"} and task != "reconstruction":
+    if backbone in {"streamvae", "crossad", "divad", "mscad"} and task != "reconstruction":
         raise ValueError(f"{backbone} backbone currently supports --task reconstruction only.")
 
     log, fh = make_logger(args.log_file)
@@ -1725,12 +1892,14 @@ def main() -> None:
                 run_smoke_crossad(cfg, log)
             elif backbone == "divad":
                 run_smoke_divad(cfg, log)
+            elif backbone == "mscad":
+                run_smoke_mscad(cfg, log)
             else:
                 run_smoke(cfg, log)
             return
 
         device, use_amp, amp_dtype = get_device_and_amp(bool(cfg["training"].get("use_amp", True)))
-        active_win_size = int(cfg[backbone]["win_size"]) if backbone in {"crossad", "divad"} else int(cfg["data"]["win_size"])
+        active_win_size = int(cfg[backbone]["win_size"]) if backbone in {"crossad", "divad", "mscad"} else int(cfg["data"]["win_size"])
         log(f"EXP-001 stage={args.stage} backbone={backbone} task={task} cond={cond_source} win={active_win_size} device={device} amp={use_amp} ({amp_dtype}) seed={cfg['seed']}")
 
         smd_root = _resolve_smd_root(cfg)
@@ -1777,9 +1946,11 @@ def main() -> None:
                 if backbone == "streamvae":
                     row["A0"] = _train_and_eval_streamvae("A0", tr, te, lb, cfg, device, seed, log_fn=log)
                 elif backbone == "crossad":
-                    row["A0"] = _train_and_eval_crossad("A0", tr, te, lb, cfg, device, use_amp, amp_dtype, seed, log_fn=log)
+                    row["A0"] = _train_and_eval_crossad("A0", tr, te, lb, cfg, device, use_amp, amp_dtype, seed, eval_stride_override=args.eval_stride, batch_size_override=args.batch_size, log_fn=log)
                 elif backbone == "divad":
                     row["A0"] = _train_and_eval_divad("A0", tr, te, lb, cfg, device, seed, log_fn=log)
+                elif backbone == "mscad":
+                    row["A0"] = _train_and_eval_mscad("A0", tr, te, lb, cfg, device, seed, eval_stride_override=args.eval_stride, batch_size_override=args.batch_size, log_fn=log)
                 else:
                     if task == "forecasting":
                         row["DLinear"] = _train_and_eval_model("DLinear", tr, te, lb, cfg, device, use_amp, amp_dtype, seed, is_dlinear=True, log_fn=log)
@@ -1892,9 +2063,11 @@ def main() -> None:
             if backbone == "streamvae":
                 runner_fn = lambda name, rtr=None, ex=None, re=None, rm=None, mode=None: _train_and_eval_streamvae(name, tr, te, lb, cfg, device, seed, router=rtr, extractor=ex, raw_caption_entry=re, raw_caption_mode=rm, sfa_mode=mode, log_fn=log)
             elif backbone == "crossad":
-                runner_fn = lambda name, rtr=None, ex=None, re=None, rm=None, mode=None: _train_and_eval_crossad(name, tr, te, lb, cfg, device, use_amp, amp_dtype, seed, router=rtr, extractor=ex, raw_caption_entry=re, raw_caption_mode=rm, sfa_mode=mode, log_fn=log)
+                runner_fn = lambda name, rtr=None, ex=None, re=None, rm=None, mode=None: _train_and_eval_crossad(name, tr, te, lb, cfg, device, use_amp, amp_dtype, seed, router=rtr, extractor=ex, raw_caption_entry=re, raw_caption_mode=rm, sfa_mode=mode, eval_stride_override=args.eval_stride, batch_size_override=args.batch_size, log_fn=log)
             elif backbone == "divad":
                 runner_fn = lambda name, rtr=None, ex=None, re=None, rm=None, mode=None: _train_and_eval_divad(name, tr, te, lb, cfg, device, seed, router=rtr, extractor=ex, raw_caption_entry=re, raw_caption_mode=rm, sfa_mode=mode, log_fn=log)
+            elif backbone == "mscad":
+                runner_fn = lambda name, rtr=None, ex=None, re=None, rm=None, mode=None: _train_and_eval_mscad(name, tr, te, lb, cfg, device, seed, router=rtr, extractor=ex, raw_caption_entry=re, raw_caption_mode=rm, sfa_mode=mode, eval_stride_override=args.eval_stride, batch_size_override=args.batch_size, log_fn=log)
             else:
                 runner_fn = lambda name, rtr=None, ex=None, re=None, rm=None, mode=None: _train_and_eval_model(name, tr, te, lb, cfg, device, use_amp, amp_dtype, seed, router=rtr, extractor=ex, raw_caption_entry=re, raw_caption_mode=rm, sfa_mode=mode, log_fn=log)
             for arm_spec in selected_arms:

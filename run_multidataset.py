@@ -36,6 +36,7 @@ if str(HERE) not in sys.path:
 
 from run import (
     _eval_pca_error,
+    _train_and_eval_crossad,
     _train_and_eval_model,
     _train_and_eval_streamvae,
     get_device_and_amp,
@@ -252,12 +253,48 @@ def _save_and_sync(out_path: Path, payload: dict[str, Any], drive_dir: Path | No
     log_fn(f"Saved {out_path.name}" + (f" (+ synced to Drive)" if drive_dir is not None else ""))
 
 
-def run_dataset_psm(cfg: dict[str, Any], device: torch.device, use_amp: bool, amp_dtype: torch.dtype, drive_dir: Path | None, log_fn: Any) -> dict[str, Any]:
+def run_dataset_psm(
+    cfg: dict[str, Any],
+    device: torch.device,
+    use_amp: bool,
+    amp_dtype: torch.dtype,
+    drive_dir: Path | None,
+    log_fn: Any,
+    backbones: set[str] | None = None,
+    eval_stride_override: int | None = None,
+    batch_size_override: int | None = None,
+) -> dict[str, Any]:
     log_fn("\n================ DATASET: PSM (Raw VLM Captions, 1,147 blocks) ================")
     tr, te, lb, train_lens = load_psm(_resolve_data_root("PSM"), log_fn)
     raw_entry = encode_psm_raw_vlm_bank(_resolve_psm_captions_dir(), train_lens, device, seed=int(cfg["seed"]), log_fn=log_fn)
     seed = int(cfg["seed"])
     out: dict[str, Any] = {"dataset": "PSM", "seed": seed, "train_shape": list(tr.shape), "test_shape": list(te.shape), "pos_rate": float(lb.mean()), "results": {}}
+
+    # CrossAD-only gap-fill mode: save separately without touching multidataset_psm_results.json
+    if backbones == {"crossad"}:
+        ca_cfg = copy.deepcopy(cfg)
+        ca_cfg["data"]["task"] = "reconstruction"
+        ca_res = {}
+        ev_stride = int(eval_stride_override) if eval_stride_override is not None else 8
+        bs = int(batch_size_override) if batch_size_override is not None else 128
+        for label, base_arm, rmode, smode in [
+            ("A0", "A0", None, None),
+            ("A3_temporal", "A3", "past", "temporal"),
+            ("A3shuf_temporal", "A3shuf", "shuf", "temporal"),
+            ("A3curr_temporal", "A3curr", "curr", "temporal"),
+        ]:
+            r = _train_and_eval_crossad(
+                base_arm, tr, te, lb, ca_cfg, device, use_amp, amp_dtype, seed,
+                raw_caption_entry=(raw_entry if rmode else None), raw_caption_mode=rmode,
+                sfa_mode=smode, train_stride_override=20, eval_stride_override=ev_stride,
+                batch_size_override=bs, log_fn=log_fn,
+            )
+            r["arm"] = label
+            r["acausal_diagnostic"] = (rmode == "curr")
+            ca_res[label] = r
+        out["results"]["CrossAD"] = ca_res
+        _save_and_sync(HERE / "results" / "multidataset_psm_crossad_results.json", out, drive_dir, log_fn)
+        return out
 
     out["results"]["PCA-Error"] = _eval_pca_error(tr, te, lb, int(cfg["training"]["max_buffer"]))
     log_fn(f"  [PCA-Error   ] VUS-PR={out['results']['PCA-Error']['VUS-PR']:.4f} AUPRC={out['results']['PCA-Error']['AUPRC']:.4f}")
@@ -458,6 +495,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default=str(HERE / "config.yaml"))
     parser.add_argument("--datasets", default="psm,msl,smap")
+    parser.add_argument("--backbones", default="all", help="all or comma-separated subset (e.g. crossad for PSM gap-fill)")
+    parser.add_argument("--eval-stride", type=int, default=None, help="Optional eval_stride override (CrossAD PSM default: 8)")
+    parser.add_argument("--batch-size", type=int, default=None, help="Optional batch_size override (CrossAD PSM default: 128)")
     parser.add_argument("--drive-dir", default=None)
     parser.add_argument("--log-file", default=None)
     args = parser.parse_args()
@@ -466,6 +506,7 @@ def main() -> None:
     set_seed(int(cfg["seed"]))
     device, use_amp, amp_dtype = get_device_and_amp(bool(cfg["training"].get("use_amp", True)))
     drive_dir = Path(args.drive_dir) if args.drive_dir else None
+    backbones = None if args.backbones.strip().lower() == "all" else {b.strip().lower() for b in args.backbones.split(",") if b.strip()}
 
     fh = open(args.log_file, "a", encoding="utf-8", buffering=1) if args.log_file else None
 
@@ -481,7 +522,11 @@ def main() -> None:
         for ds in [x.strip().lower() for x in args.datasets.split(",") if x.strip()]:
             t0 = time.perf_counter()
             if ds == "psm":
-                run_dataset_psm(cfg, device, use_amp, amp_dtype, drive_dir, log)
+                run_dataset_psm(
+                    cfg, device, use_amp, amp_dtype, drive_dir, log,
+                    backbones=backbones, eval_stride_override=args.eval_stride,
+                    batch_size_override=args.batch_size,
+                )
             elif ds in {"msl", "smap"}:
                 run_dataset_bank(ds.upper(), cfg, device, use_amp, amp_dtype, drive_dir, log)
             else:

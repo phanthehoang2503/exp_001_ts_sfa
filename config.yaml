@@ -89,6 +89,7 @@ crossad:
   decay: 0.95
   epsilon: 1.0e-5
   train_stride: 10
+  eval_stride: 1
   batch_size: 64
   eval_batch_size: 128
   epochs: 20
@@ -118,3 +119,21 @@ divad:                   # recurrent DIVAD-GM, authors' ASD settings (scripts/as
   grad_clip: 10.0        # per parameter tensor, like Keras clipnorm
   agg_post_components: 8
   primary_score: "endpoint_nll"  # endpoint_nll | endpoint_mse | win_mean_end | win_mean_center | prior_nll | agg_post_nll
+
+mscad:                   # reproduced MSCAD (2026_Guo_MSCAD), exact d_model=256
+  win_size: 128
+  patch_sizes: [4, 16, 64]
+  d_model: 256
+  n_heads: 4
+  n_layers_per_scale: 2
+  bridge_depth: 2
+  dropout: 0.1
+  train_stride: 16
+  eval_stride: 2
+  val_ratio: 0.1
+  epochs: 20
+  patience: 5
+  batch_size: 512
+  eval_batch_size: 1024
+  lr: 1.0e-3
+  sfa_hidden: 128

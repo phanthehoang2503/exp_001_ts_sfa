@@ -1,0 +1,15 @@
+{
+  "dataset": "SMD_28",
+  "model": "PCA-Error",
+  "seed": 42,
+  "source": "repro_2022_Chen_DVGCRN/results/repro_results.json",
+  "notes": "macro-avg 28 machines, train-only StandardScaler",
+  "metrics": {
+    "VUS-PR": 0.36749,
+    "VUS-ROC": 0.75191,
+    "AUPRC": 0.377216,
+    "AUROC": 0.763898,
+    "Best-F1": 0.446481,
+    "PA-F1-best": 0.891913
+  }
+}
