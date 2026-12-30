@@ -10,6 +10,13 @@ venv/
 *.env
 .env.*
 
+# Raw datasets & pretrained / trained checkpoints
+data/
+crossad/data/
+crossad/pretrained/
+crossad/checkpoints/
+*.zip
+
 # Large binary weights / precomputed CLIP banks / data arrays
 *.pt
 *.pth

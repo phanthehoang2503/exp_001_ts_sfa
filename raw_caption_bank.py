@@ -10,15 +10,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
 
-from clip_text_encoder import CLIPTextEncoder
-
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from src.sfa.clip_text_encoder import CLIPTextEncoder
 
 CROSSAD_SMD_ORDER = [
     "machine-1-5", "machine-2-7", "machine-2-6", "machine-3-2", "machine-3-11", "machine-2-5",
@@ -195,8 +198,14 @@ def lookup_raw_caption_embs(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build per-window raw-plot VLM -> Frozen CLIP bank for SMD 28/28.")
-    parser.add_argument("--smd-caption-dir", default=str(HERE.parents[1] / "data" / "SMD"))
-    parser.add_argument("--smd-entities-dir", default=str(HERE.parents[1] / "data" / "SMD_entities"))
+    default_cap_dir = HERE / "captions" / "SMD"
+    if not default_cap_dir.is_dir() and len(HERE.parents) >= 2:
+        default_cap_dir = HERE.parents[1] / "data" / "SMD"
+    default_ent_dir = HERE / "data" / "SMD_entities"
+    if not default_ent_dir.is_dir() and len(HERE.parents) >= 2:
+        default_ent_dir = HERE.parents[1] / "data" / "SMD_entities"
+    parser.add_argument("--smd-caption-dir", default=str(default_cap_dir))
+    parser.add_argument("--smd-entities-dir", default=str(default_ent_dir))
     parser.add_argument("--out", default=str(HERE / "results" / "banks" / "smd_raw_vlm_clip.pt"))
     parser.add_argument("--clip-model", default=CLIPTextEncoder.DEFAULT_MODEL)
     parser.add_argument("--batch-size", type=int, default=256)

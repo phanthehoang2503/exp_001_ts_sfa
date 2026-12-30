@@ -20,7 +20,11 @@ from openpyxl.utils import get_column_letter
 
 EXP_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = EXP_DIR / "results"
-EXP002_DIR = EXP_DIR.parent / "exp_002_crossad_text_smd"
+EXP002_DIR = (
+    EXP_DIR / "crossad"
+    if (EXP_DIR / "crossad" / "results").is_dir()
+    else EXP_DIR.parent / "exp_002_crossad_text_smd"
+)
 OUT_PATH = EXP_DIR / "exp_001_ts_sfa_results.xlsx"
 
 # Palette
@@ -177,7 +181,7 @@ def _short_train_mode(mode: str) -> str:
 
 
 def load_exp002_crossad_smd() -> dict[str, Any]:
-    """Load colleague's CrossAD SMD (concat) results directly from exp_002_crossad_text_smd/."""
+    """Load CrossAD SMD (concat) results from crossad/ (fallback: ../exp_002_crossad_text_smd/)."""
     base = _load_json(EXP002_DIR / "configs" / "baseline_smd_metrics.json")
 
     ablation_meta: dict[str, str] = {}
@@ -820,7 +824,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> dict
     _apply_block_borders(ws, r_psm_h, cur - 1, 1, 12, group_breaks=[2, 5, 7, 9])
     cur += 1
 
-    # Sub-table 2C-ii: SMD (concat) — loaded LIVE from exp_002_crossad_text_smd/results/
+    # Sub-table 2C-ii: SMD (concat) — loaded LIVE from crossad/results/
     ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=12)
     st_smd = ws.cell(
         row=cur,
@@ -1171,7 +1175,7 @@ def build_main_table(ws, exp1: dict[str, Any], exp2: dict[str, Any], seed_refs: 
         "Protocols & Reading Guide:",
         "1. SMD (28m) = macro average over 28 individual SMD machines (eval_stride=1, causal endpoint scoring). SMD (concat) = single concatenated SMD test series (EXP-002 / CrossAD protocol) — NEVER compare directly across these two columns.",
         "2. * Two text pipelines separated explicitly: K=64 Cluster (A2_t: stats→Gemini→CLIP centroids, used on SMD 28m/MSL/SMAP) vs Direct TS→VLM→Text (A3_t & CrossAD: per-window VLM captions→CLIP, used on SMD/PSM). Neither beats A0 + Control consistently. STREAM-VAE SMD (28m) A0, A1a_t, A2_t are 3-seed means [42,43,44] linked live from Full_Ablations Table 2B.",
-        "3. ** CrossAD (Colleague, EXP-002 Direct VLM): SMD (concat) loads live from exp_002_crossad_text_smd/results/ (A2_temporal_only at best_λ=0.05 gives 0.2351/0.8530; fair λ=0.00 SFA-only = 0.2345/0.8581). Note: λ weights the auxiliary TextTSAlign score (z_val(recon)+λ·z_val(align)) swept post-hoc on test; λ=0.00 turns OFF Align while ModifiedSFA stays active (4/6 runs chose λ=0.00). PSM shows paper-style VUS-PR/VUS-ROC (A1a random explains 75.0% of A2 gain; step-wise 89.0%, and PCA-Error 0.5423 beats all SFA).",
+        "3. ** CrossAD (Colleague, EXP-002 Direct VLM): SMD (concat) loads live from crossad/results/ (A2_temporal_only at best_λ=0.05 gives 0.2351/0.8530; fair λ=0.00 SFA-only = 0.2345/0.8581). Note: λ weights the auxiliary TextTSAlign score (z_val(recon)+λ·z_val(align)) swept post-hoc on test; λ=0.00 turns OFF Align while ModifiedSFA stays active (4/6 runs chose λ=0.00). PSM shows paper-style VUS-PR/VUS-ROC (A1a random explains 75.0% of A2 gain; step-wise 89.0%, and PCA-Error 0.5423 beats all SFA).",
         "4. Green bold = best model row within each backbone block per column. Green/red italic Δ = |Δ| > 0.005 vs A0. Full 11-arm ablations, acausal [curr] diagnostics, |γ_t| Identity Shortcut evidence, MoE gating, and STREAM-VAE [win_mean_end] bright spots (SMAP 0.1976, MSL 0.1813) are in Sheet 2 (Full_Ablations).",
     ]
     for idx, line in enumerate(footnotes):

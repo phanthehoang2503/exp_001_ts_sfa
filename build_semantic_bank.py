@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -17,18 +18,20 @@ import yaml
 from sklearn.cluster import MiniBatchKMeans
 from sklearn.decomposition import PCA
 
-from clip_text_encoder import CLIPTextEncoder
-from data_smd import (
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from src.sfa.clip_text_encoder import CLIPTextEncoder
+from src.utils.data_smd import (
     WindowFeatureExtractor,
     gather_windows_np,
     list_smd_machines,
     load_smd_machine,
     make_window_indices,
 )
-from text_guidance import TextGuidance
-from ts_captioner import build_numeric_digest
-
-HERE = Path(__file__).resolve().parent
+from src.sfa.text_guidance import TextGuidance
+from src.sfa.ts_captioner import build_numeric_digest
 
 
 def make_random_orthogonal_bank(n_clusters: int, text_dim: int, seed: int) -> torch.Tensor:

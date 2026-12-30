@@ -1,0 +1,968 @@
+[
+  {
+    "idx": 0,
+    "split": "val",
+    "start": 0,
+    "end": 192,
+    "text": "The time series displays a downward trend and decreasing variability over time, maintaining a stable baseline level with no clearly visible abrupt changes."
+  },
+  {
+    "idx": 1,
+    "split": "val",
+    "start": 192,
+    "end": 384,
+    "text": "The time series shows a relatively stable overall level and constant variability, featuring several sharp, transient spike-like changes predominantly occurring in the first half of the sequence."
+  },
+  {
+    "idx": 2,
+    "split": "val",
+    "start": 384,
+    "end": 576,
+    "text": "The time series maintains a stable overall level with constant variability, displaying multiple sporadic, sharp peak-like spikes scattered across the entire temporal window without a clear trend."
+  },
+  {
+    "idx": 3,
+    "split": "val",
+    "start": 576,
+    "end": 768,
+    "text": "This time series plot shows a mostly stable mean level with moderate variability and high-frequency fluctuations across the window, and no abrupt changes are clearly visible."
+  },
+  {
+    "idx": 4,
+    "split": "val",
+    "start": 768,
+    "end": 960,
+    "text": "This time series plot displays a relatively stable level with low variability until a prominent sharp positive peak emerges abruptly near 90% relative position, with no other notable abrupt changes."
+  },
+  {
+    "idx": 5,
+    "split": "val",
+    "start": 960,
+    "end": 1152,
+    "text": "This time series plot shows a noticeable upward shift in level around 60% relative position accompanied by increased variability, while earlier segments exhibit high-frequency fluctuations and no other clear abrupt changes."
+  },
+  {
+    "idx": 6,
+    "split": "val",
+    "start": 1152,
+    "end": 1344,
+    "text": "This time series plot exhibits a gradual upward trend in level throughout the window, accompanied by stable variability and high-frequency fluctuations, with no abrupt changes clearly visible."
+  },
+  {
+    "idx": 7,
+    "split": "val",
+    "start": 1344,
+    "end": 1536,
+    "text": "This time series plot reveals a clear downward trend in level starting around 45% relative position and continuing to the end, with moderate variability and no abrupt changes clearly visible."
+  },
+  {
+    "idx": 8,
+    "split": "val",
+    "start": 1536,
+    "end": 1728,
+    "text": "This time series plot shows a relatively stable level with constant variability and high-frequency fluctuations, while a few small isolated spikes occur in the first quarter with no other clear abrupt changes."
+  },
+  {
+    "idx": 9,
+    "split": "val",
+    "start": 1728,
+    "end": 1920,
+    "text": "This time series plot displays a mostly stable level with high-frequency variations and several sharp, isolated positive spikes scattered across the second half, with no other prominent abrupt changes."
+  },
+  {
+    "idx": 10,
+    "split": "val",
+    "start": 1920,
+    "end": 2112,
+    "text": "This time series plot exhibits a constant mean level with steady variability and high-frequency fluctuations throughout the window, and no abrupt changes are clearly visible."
+  },
+  {
+    "idx": 11,
+    "split": "val",
+    "start": 2112,
+    "end": 2304,
+    "text": "This time series plot shows a stable level with low variability and minor fluctuations across the entire span, and no abrupt changes are clearly visible."
+  },
+  {
+    "idx": 12,
+    "split": "val",
+    "start": 2304,
+    "end": 2496,
+    "text": "This time series plot displays a stable level with consistent variability and high-frequency oscillations, alongside a couple of sharp, isolated spikes near 45% and 70% relative positions, with no other clear abrupt changes."
+  },
+  {
+    "idx": 13,
+    "split": "val",
+    "start": 2496,
+    "end": 2688,
+    "text": "The time series displays a slight upward trend with a stable level, moderate variability, and no clearly visible abrupt changes."
+  },
+  {
+    "idx": 14,
+    "split": "val",
+    "start": 2688,
+    "end": 2880,
+    "text": "The time series shows an inverted U-shaped trend peaking near seventy-five percent, with moderate variability, a fluctuating level, and no clearly visible abrupt changes."
+  },
+  {
+    "idx": 15,
+    "split": "val",
+    "start": 2880,
+    "end": 3072,
+    "text": "The time series exhibits a downward trend after a prominent spike near ten percent, with decreasing variability and no other clearly visible abrupt changes."
+  },
+  {
+    "idx": 16,
+    "split": "val",
+    "start": 3072,
+    "end": 3264,
+    "text": "The time series features a stable level, moderate variability, a flat trend, and several sharp transient spikes distributed across the timeline."
+  },
+  {
+    "idx": 17,
+    "split": "val",
+    "start": 3264,
+    "end": 3456,
+    "text": "The time series displays a stable level and trend, moderate variability, and multiple small sharp spikes scattered throughout the timeline."
+  },
+  {
+    "idx": 18,
+    "split": "val",
+    "start": 3456,
+    "end": 3648,
+    "text": "The time series shows an increasing trend and variability after twenty-five percent, with a lower level initially and frequent brief drops."
+  },
+  {
+    "idx": 19,
+    "split": "val",
+    "start": 3648,
+    "end": 3840,
+    "text": "The time series maintains a stable level and low variability, featuring a very tall sharp spike pointing upward around eighty percent."
+  },
+  {
+    "idx": 20,
+    "split": "val",
+    "start": 3840,
+    "end": 4032,
+    "text": "The time series exhibits a stable low-level baseline with minimal variability and features a prominent tall sharp positive spike near twenty-five percent."
+  },
+  {
+    "idx": 21,
+    "split": "val",
+    "start": 4032,
+    "end": 4224,
+    "text": "The time series displays a rising trend and increasing variability around thirty percent, remaining relatively stable afterwards with occasional sharp spikes."
+  },
+  {
+    "idx": 22,
+    "split": "val",
+    "start": 4224,
+    "end": 4416,
+    "text": "The time series shows an upward step-change in level and variability around thirty percent, followed by a tall sharp positive spike near eighty percent."
+  },
+  {
+    "idx": 23,
+    "split": "val",
+    "start": 4416,
+    "end": 4608,
+    "text": "This time series plot features a relatively stable overall level and constant variability with no clear trend or periodicity, accompanied by small downward spikes near 0-25%."
+  },
+  {
+    "idx": 24,
+    "split": "val",
+    "start": 4608,
+    "end": 4800,
+    "text": "This plot displays a relatively stable level and constant variability with no clear trend or periodicity, except for an abrupt upward rectangular surge in all channels between 60% and 75%."
+  },
+  {
+    "idx": 25,
+    "split": "val",
+    "start": 4800,
+    "end": 4992,
+    "text": "This time series plot exhibits a stable level and moderate variability with no obvious trend or periodicity, and no clearly visible abrupt changes."
+  },
+  {
+    "idx": 26,
+    "split": "val",
+    "start": 4992,
+    "end": 5184,
+    "text": "This plot shows a slowly increasing upward trend in level toward the right half, with stable variability and no clear periodicity or distinct abrupt changes."
+  },
+  {
+    "idx": 27,
+    "split": "val",
+    "start": 5184,
+    "end": 5376,
+    "text": "This time series plot features a stable level and consistent variability with no clear trend or periodicity, except for a sharp single-point vertical spike near 70%."
+  },
+  {
+    "idx": 28,
+    "split": "val",
+    "start": 5376,
+    "end": 5568,
+    "text": "This plot displays a relatively stable level and moderate variability without clear trend or periodicity, alongside repeating narrow downward spikes clustered mostly in the first quarter."
+  },
+  {
+    "idx": 29,
+    "split": "val",
+    "start": 5568,
+    "end": 5760,
+    "text": "This time series plot shows a gentle upward-then-downward arc in level across the middle section, with stable variability, no periodicity, and no abrupt changes."
+  },
+  {
+    "idx": 30,
+    "split": "val",
+    "start": 5760,
+    "end": 5952,
+    "text": "This plot exhibits a stable overall level and constant variability with no clear trend or periodicity, and no clearly visible abrupt changes."
+  },
+  {
+    "idx": 31,
+    "split": "val",
+    "start": 5952,
+    "end": 6144,
+    "text": "This time series plot features a stable level and moderate variability with no clear trend or periodicity, alongside a prominent rounded upward surge near 25%."
+  },
+  {
+    "idx": 32,
+    "split": "val",
+    "start": 6144,
+    "end": 6336,
+    "text": "This plot displays a stable baseline level and constant variability with no clear trend or periodicity, accompanied by several sharp, isolated upward spikes at regular intervals."
+  },
+  {
+    "idx": 33,
+    "split": "val",
+    "start": 6336,
+    "end": 6528,
+    "text": "This time series displays a moderately rising global trend, low variability, and a repeating periodic spike pattern near the baseline, continuing consistently from roughly thirty-five percent through one hundred percent of the timeline."
+  },
+  {
+    "idx": 34,
+    "split": "val",
+    "start": 6528,
+    "end": 6720,
+    "text": "The plot exhibits a stable overall level and trend with consistent medium variability, accompanied by a few isolated sharp upward spikes scattered throughout the timeline, notably around seventy and ninety-eight percent."
+  },
+  {
+    "idx": 35,
+    "split": "val",
+    "start": 6720,
+    "end": 6912,
+    "text": "This time series features a modest upward trend and increasing mean level, medium variability, and a series of evenly spaced narrow periodic spikes starting near the middle and continuing to the end of the timeline."
+  },
+  {
+    "idx": 36,
+    "split": "val",
+    "start": 6912,
+    "end": 7104,
+    "text": "The time series shows a slight downward trend in the top panel, relatively stable mean level, moderate variability, and several evenly spaced minor downward spikes primarily concentrated in the first half."
+  },
+  {
+    "idx": 37,
+    "split": "val",
+    "start": 7104,
+    "end": 7296,
+    "text": "This plot displays a gradual downward trend after fifty percent, stable overall level, moderate variability, and several localized dips near the baseline without prominent abrupt changes."
+  },
+  {
+    "idx": 38,
+    "split": "val",
+    "start": 7296,
+    "end": 7488,
+    "text": "The time series exhibits a mild downward trend, low to moderate variability with higher fluctuations early on, and a few small isolated spikes near the twenty-five percent mark."
+  },
+  {
+    "idx": 39,
+    "split": "val",
+    "start": 7488,
+    "end": 7680,
+    "text": "This plot shows a stable level and trend, very low baseline variability, and a single prominent sharp upward spike located near seventy percent of the duration."
+  },
+  {
+    "idx": 40,
+    "split": "val",
+    "start": 7680,
+    "end": 7872,
+    "text": "The time series maintains a stable level and trend with moderate variability, featuring a cluster of several sharp upward spikes of varying heights between twenty and forty percent of the timeline."
+  },
+  {
+    "idx": 41,
+    "split": "val",
+    "start": 7872,
+    "end": 8064,
+    "text": "This plot exhibits a generally stable trend and level with moderate variability and minor isolated fluctuations throughout the duration, without any prominent abrupt changes."
+  },
+  {
+    "idx": 42,
+    "split": "val",
+    "start": 8064,
+    "end": 8256,
+    "text": "The time series displays a stable level and low overall variability, interrupted by one very tall, sharp upward spike positioned slightly past fifty percent of the timeline."
+  },
+  {
+    "idx": 43,
+    "split": "val",
+    "start": 8256,
+    "end": 8448,
+    "text": "This time series plot displays a relatively stable overall level and constant variability with no clear trend, periodicity, or abrupt changes visible."
+  },
+  {
+    "idx": 44,
+    "split": "val",
+    "start": 8448,
+    "end": 8640,
+    "text": "The time series plot exhibits a stable level and moderate variability, with no noticeable trend, periodicity, or clear abrupt changes."
+  },
+  {
+    "idx": 45,
+    "split": "val",
+    "start": 8640,
+    "end": 8832,
+    "text": "This time series plot shows a stable level and low variability overall, except for a prominent sharp positive spike near the 42% position."
+  },
+  {
+    "idx": 46,
+    "split": "val",
+    "start": 8832,
+    "end": 9024,
+    "text": "This time series plot displays a generally stable level with low variability and no distinct trend, periodicity, or abrupt changes."
+  },
+  {
+    "idx": 47,
+    "split": "val",
+    "start": 9024,
+    "end": 9216,
+    "text": "The time series plot shows a stable overall level and moderate variability, with a slight upward shift in some channel values around the 55% mark."
+  },
+  {
+    "idx": 48,
+    "split": "val",
+    "start": 9216,
+    "end": 9408,
+    "text": "This time series plot features a stable overall level with moderate variability, displaying several narrow positive peaks between 20% and 45% and an upward step around 75%."
+  },
+  {
+    "idx": 49,
+    "split": "val",
+    "start": 9408,
+    "end": 9600,
+    "text": "The time series plot maintains a stable level and consistent variability, showing no apparent trend, periodicity, or clearly defined abrupt changes."
+  },
+  {
+    "idx": 50,
+    "split": "val",
+    "start": 9600,
+    "end": 9792,
+    "text": "This time series plot displays a stable level and moderate variability, highlighted by a prominent positive peak near 22% and a series of smaller spikes toward the right."
+  },
+  {
+    "idx": 51,
+    "split": "val",
+    "start": 9792,
+    "end": 9984,
+    "text": "The time series plot exhibits a stable level and moderate variability, featuring a gradual upward shift near 25% and several irregular minor peaks."
+  },
+  {
+    "idx": 52,
+    "split": "val",
+    "start": 9984,
+    "end": 10176,
+    "text": "This time series plot shows a downward trend after the first quarter, with moderate variability and several sharp positive spikes in the first half followed by a gradual decrease in level."
+  },
+  {
+    "idx": 53,
+    "split": "val",
+    "start": 10176,
+    "end": 10368,
+    "text": "The time series displays a stable level with constant variability and no clear periodicity, featuring an abrupt upward spike near the forty percent position followed by an immediate sharp drop."
+  },
+  {
+    "idx": 54,
+    "split": "val",
+    "start": 10368,
+    "end": 10560,
+    "text": "This time series exhibits a stable overall level and constant variability with no clear periodicity, showing minor grouped upward spikes clustered near the ten percent and ninety percent positions."
+  },
+  {
+    "idx": 55,
+    "split": "val",
+    "start": 10560,
+    "end": 10752,
+    "text": "The time series shows a stable baseline level with consistent variability and no clear periodicity, marked by a sharp isolated upward spike positioned near the sixty-five percent mark."
+  },
+  {
+    "idx": 56,
+    "split": "val",
+    "start": 10752,
+    "end": 10944,
+    "text": "This plot displays a stable level and relatively constant variability with no periodicity, characterized by a prominent double upward spike abruptly occurring near the twenty percent position."
+  },
+  {
+    "idx": 57,
+    "split": "val",
+    "start": 10944,
+    "end": 11136,
+    "text": "The time series maintains a stable level with steady variability and no clear periodicity, highlighted by a prominent high-amplitude upward spike occurring abruptly near the seventy-five percent position."
+  },
+  {
+    "idx": 58,
+    "split": "val",
+    "start": 11136,
+    "end": 11328,
+    "text": "This time series exhibits a stable level and low variability until a sharp downward trend begins near the seventy-five percent mark, showing no periodicity and a late abrupt drop."
+  },
+  {
+    "idx": 59,
+    "split": "val",
+    "start": 11328,
+    "end": 11520,
+    "text": "The time series shows a stable level and moderate variability without clear periodicity, featuring abrupt sharp downward fluctuations near the start and multiple evenly spaced upward spikes throughout."
+  },
+  {
+    "idx": 60,
+    "split": "val",
+    "start": 11520,
+    "end": 11712,
+    "text": "This time series displays a stable level and constant variability with no periodicity, highlighted by two distinct sharp upward spikes occurring abruptly near the twenty-seven percent and forty-five percent positions."
+  },
+  {
+    "idx": 61,
+    "split": "val",
+    "start": 11712,
+    "end": 11904,
+    "text": "The plot exhibits a stable overall level with consistent variability and no periodicity, characterized by two isolated sharp upward spikes located near the twenty percent and ninety percent positions."
+  },
+  {
+    "idx": 62,
+    "split": "val",
+    "start": 11904,
+    "end": 12096,
+    "text": "This time series maintains a stable level and constant variability without clear periodicity, marked by an abrupt double upward spike reaching high amplitude near the seventy percent position."
+  },
+  {
+    "idx": 63,
+    "split": "val",
+    "start": 12096,
+    "end": 12288,
+    "text": "The time series displays a stable level and moderate variability throughout, featuring an abrupt, sharp positive spike near 80 percent that quickly returns to baseline."
+  },
+  {
+    "idx": 64,
+    "split": "val",
+    "start": 12288,
+    "end": 12480,
+    "text": "The time series shows an upward trend in level from around 35 percent onwards, with continuous fluctuations and no prominent abrupt changes."
+  },
+  {
+    "idx": 65,
+    "split": "val",
+    "start": 12480,
+    "end": 12672,
+    "text": "The time series maintains a relatively stable level with constant variability across the duration, interrupted by a sharp positive spike at roughly 25 percent."
+  },
+  {
+    "idx": 66,
+    "split": "val",
+    "start": 12672,
+    "end": 12864,
+    "text": "The time series exhibits a slight upward trend in level and consistent variability throughout, with no clearly visible abrupt changes."
+  },
+  {
+    "idx": 67,
+    "split": "val",
+    "start": 12864,
+    "end": 13056,
+    "text": "The time series displays a stable level and relatively constant variability across the entire duration, with no clearly visible abrupt changes."
+  },
+  {
+    "idx": 68,
+    "split": "val",
+    "start": 13056,
+    "end": 13248,
+    "text": "The time series shows a high stable level initially that drops abruptly downward at approximately 26 percent, remaining at a lower level thereafter."
+  },
+  {
+    "idx": 69,
+    "split": "val",
+    "start": 13248,
+    "end": 13440,
+    "text": "The time series maintains a generally steady level and consistent variability, except for an abrupt upward shift in the baseline near the very end."
+  },
+  {
+    "idx": 70,
+    "split": "val",
+    "start": 13440,
+    "end": 13632,
+    "text": "The time series displays a stable level with low variability, marked by a few isolated narrow positive spikes around 85 percent."
+  },
+  {
+    "idx": 71,
+    "split": "val",
+    "start": 13632,
+    "end": 13824,
+    "text": "The time series features an elevated level with increased variability between 25 and 45 percent, bounded by abrupt upward and downward step changes."
+  },
+  {
+    "idx": 72,
+    "split": "val",
+    "start": 13824,
+    "end": 14016,
+    "text": "The time series exhibits a constant level and stable variability throughout, with no clearly visible abrupt changes."
+  },
+  {
+    "idx": 73,
+    "split": "val",
+    "start": 14016,
+    "end": 14208,
+    "text": "The time series plot exhibits steady overall level and variability with no abrupt changes clearly visible across the window."
+  },
+  {
+    "idx": 74,
+    "split": "val",
+    "start": 14208,
+    "end": 14400,
+    "text": "This time series plot displays a stable level and moderate variability, featuring abrupt negative oscillations with sharp downward spikes near thirty-five percent duration."
+  },
+  {
+    "idx": 75,
+    "split": "val",
+    "start": 14400,
+    "end": 14592,
+    "text": "The time series plot shows a mostly stable level and variability, interrupted by an abrupt series of sharp negative oscillations between sixty and seventy-five percent position."
+  },
+  {
+    "idx": 76,
+    "split": "val",
+    "start": 14592,
+    "end": 14784,
+    "text": "This time series plot exhibits frequent sharp fluctuations and high variability throughout, with multiple abrupt spikes spanning the entire duration."
+  },
+  {
+    "idx": 77,
+    "split": "val",
+    "start": 14784,
+    "end": 14976,
+    "text": "The time series plot shows stable low variability initially, followed by an abrupt increase in sharp oscillatory spikes starting around seventy percent duration."
+  },
+  {
+    "idx": 78,
+    "split": "val",
+    "start": 14976,
+    "end": 15168,
+    "text": "This time series plot displays consistent variability with frequent abrupt narrow upward and downward spikes distributed across the duration."
+  },
+  {
+    "idx": 79,
+    "split": "val",
+    "start": 15168,
+    "end": 15360,
+    "text": "The time series plot exhibits high variability and frequent abrupt narrow spikes uniformly spread across the entire duration."
+  },
+  {
+    "idx": 80,
+    "split": "val",
+    "start": 15360,
+    "end": 15552,
+    "text": "This time series plot shows persistent high variability and frequent sharp upward and downward spikes spanning the entire duration."
+  },
+  {
+    "idx": 81,
+    "split": "val",
+    "start": 15552,
+    "end": 15744,
+    "text": "The time series plot displays relatively stable level and moderate variability with no abrupt changes clearly visible across the duration."
+  },
+  {
+    "idx": 82,
+    "split": "val",
+    "start": 15744,
+    "end": 15936,
+    "text": "This time series plot exhibits continuous variability with numerous sharp upward and downward fluctuations occurring throughout the entire duration."
+  },
+  {
+    "idx": 83,
+    "split": "val",
+    "start": 15936,
+    "end": 16128,
+    "text": "This time series plot displays a relatively stable overall level and low variability, featuring several sharp upward spikes of short duration around the middle and toward the end, without a clear trend or periodicity."
+  },
+  {
+    "idx": 84,
+    "split": "val",
+    "start": 16128,
+    "end": 16320,
+    "text": "This plot shows a steady mean level with moderate variability and periodic fluctuations, characterized by numerous sharp, narrow upward spikes distributed across the timeline and no clear overall trend."
+  },
+  {
+    "idx": 85,
+    "split": "val",
+    "start": 16320,
+    "end": 16512,
+    "text": "This time series exhibits moderate variability around a stable level with no distinct trend or periodicity, featuring multiple sharp, frequent upward spikes scattered densely throughout the entire sequence."
+  },
+  {
+    "idx": 86,
+    "split": "val",
+    "start": 16512,
+    "end": 16704,
+    "text": "This plot maintains a consistent overall level and moderate variability without a clear trend or periodicity, showing several sharp, isolated upward spikes and short plateau-like shifts in the middle section."
+  },
+  {
+    "idx": 87,
+    "split": "val",
+    "start": 16704,
+    "end": 16896,
+    "text": "This time series displays a mostly flat trend and low baseline variability, highlighted by a single very tall, sharp upward spike of extremely short duration positioned precisely in the center."
+  },
+  {
+    "idx": 88,
+    "split": "val",
+    "start": 16896,
+    "end": 17088,
+    "text": "This plot exhibits a stable overall level and moderate variability with no clear trend or periodicity, containing multiple sharp downward drops and upward peaks of brief duration distributed irregularly."
+  },
+  {
+    "idx": 89,
+    "split": "val",
+    "start": 17088,
+    "end": 17280,
+    "text": "This time series shows a slight upward trend in the latter half, moderate variability, and several sharp vertical drops across the timeline with no clear periodicity."
+  },
+  {
+    "idx": 90,
+    "split": "val",
+    "start": 17280,
+    "end": 17472,
+    "text": "This plot features a stable level, moderate variability, and no apparent trend or periodicity, characterized by frequent, sharp upward and downward fluctuations occurring throughout the sequence."
+  },
+  {
+    "idx": 91,
+    "split": "val",
+    "start": 17472,
+    "end": 17664,
+    "text": "This time series maintains a stable overall level with moderate variability and no clear trend or periodicity, displaying several sharp, narrow upward spikes distributed irregularly across the timeline."
+  },
+  {
+    "idx": 92,
+    "split": "val",
+    "start": 17664,
+    "end": 17856,
+    "text": "This plot shows a relatively constant baseline level and moderate variability without a clear trend or periodicity, featuring several sharp, narrow upward spikes clustered in the first half and near the end."
+  },
+  {
+    "idx": 93,
+    "split": "val",
+    "start": 17856,
+    "end": 18048,
+    "text": "This time series displays a stable level with constant high variability and no clearly visible abrupt changes."
+  },
+  {
+    "idx": 94,
+    "split": "val",
+    "start": 18048,
+    "end": 18240,
+    "text": "This time series shows a stable level with moderate variability, featuring an abrupt upward sharp spike at roughly 22% duration."
+  },
+  {
+    "idx": 95,
+    "split": "val",
+    "start": 18240,
+    "end": 18432,
+    "text": "This time series exhibits an upward trend around 60% duration, transitioning to a higher level with increased variability, alongside no other distinct abrupt changes."
+  },
+  {
+    "idx": 96,
+    "split": "val",
+    "start": 18432,
+    "end": 18624,
+    "text": "This time series maintains a stable level with moderate variability and no clearly visible abrupt changes."
+  },
+  {
+    "idx": 97,
+    "split": "val",
+    "start": 18624,
+    "end": 18816,
+    "text": "This time series shows a stable level with low variability, featuring a sharp upward spike near 90% duration."
+  },
+  {
+    "idx": 98,
+    "split": "val",
+    "start": 18816,
+    "end": 19008,
+    "text": "This time series exhibits an upward shift in level at 25% duration, accompanied by a sharp upward spike near 48% duration."
+  },
+  {
+    "idx": 99,
+    "split": "val",
+    "start": 19008,
+    "end": 19200,
+    "text": "This time series shows a decrease in level and variability around 10% duration, followed by multiple sharp upward spikes between 45% and 90% duration."
+  },
+  {
+    "idx": 100,
+    "split": "val",
+    "start": 19200,
+    "end": 19392,
+    "text": "This time series displays a stable level with moderate variability, featuring several sharp upward spikes early on and a flat upper envelope segment in the second half."
+  },
+  {
+    "idx": 101,
+    "split": "val",
+    "start": 19392,
+    "end": 19584,
+    "text": "This time series maintains a low stable level with minimal variability, ending with sharp upward spikes near 97% and 100% duration."
+  },
+  {
+    "idx": 102,
+    "split": "val",
+    "start": 19584,
+    "end": 19776,
+    "text": "This time series starts with a very high initial spike at 0%, followed by a flat stable period and a broad upward shift in level between 80% and 100% duration."
+  },
+  {
+    "idx": 103,
+    "split": "val",
+    "start": 19776,
+    "end": 19968,
+    "text": "This time series plot displays a stationary level with moderate variability and an absence of clear periodicity, featuring multiple sharp upward spikes scattered across the timeline, particularly a prominent narrow spike near 70% progress."
+  },
+  {
+    "idx": 104,
+    "split": "val",
+    "start": 19968,
+    "end": 20160,
+    "text": "The plot exhibits a relatively stable baseline level with moderate variability, no distinct periodicity, and a gradual slight downward trend toward the end, with no clearly visible abrupt changes."
+  },
+  {
+    "idx": 105,
+    "split": "val",
+    "start": 20160,
+    "end": 20352,
+    "text": "This plot shows a steady mean level with moderate variability and no clear periodicity, punctuated by frequent sharp transient drops followed by immediate recovery in the second half of the sequence."
+  },
+  {
+    "idx": 106,
+    "split": "val",
+    "start": 20352,
+    "end": 20544,
+    "text": "The time series displays a stable level with moderate variability and no apparent periodicity, marked by numerous sharp downward rectangular dips distributed irregularly across the entire timeline."
+  },
+  {
+    "idx": 107,
+    "split": "val",
+    "start": 20544,
+    "end": 20736,
+    "text": "This plot shows a constant level with moderate variability and no clear periodicity, featuring frequent sharp downward rectangular dips throughout the entire sequence."
+  },
+  {
+    "idx": 108,
+    "split": "val",
+    "start": 20736,
+    "end": 20928,
+    "text": "This time series maintains a stable level with moderate variability and no clear periodicity, characterized by frequent sharp downward rectangular drops spread across the timeline."
+  },
+  {
+    "idx": 109,
+    "split": "val",
+    "start": 20928,
+    "end": 21120,
+    "text": "The plot exhibits a low baseline level with minimal variability and no clear periodicity, featuring a single prominent, very sharp upward spike around 80% relative position."
+  },
+  {
+    "idx": 110,
+    "split": "val",
+    "start": 21120,
+    "end": 21312,
+    "text": "This time series displays a stationary level with moderate variability, no clear periodicity, and a sudden upward step change at the very beginning, followed by numerous irregular peaks."
+  },
+  {
+    "idx": 111,
+    "split": "val",
+    "start": 21312,
+    "end": 21504,
+    "text": "The plot shows a stable level with moderate variability and no clear periodicity, featuring a broad upward shift around 25% progress and a sharp narrow peak near 50% relative position."
+  },
+  {
+    "idx": 112,
+    "split": "val",
+    "start": 21504,
+    "end": 21696,
+    "text": "This time series maintains a relatively stable level with low variability early on, transitioning into a region of high variability and multiple sharp upward spikes between 75% and 100% progress."
+  },
+  {
+    "idx": 113,
+    "split": "val",
+    "start": 21696,
+    "end": 21888,
+    "text": "The time series displays a stable mean level with moderate variability, featuring an abrupt upward step change around 45% of the total duration followed by increased high-frequency fluctuations."
+  },
+  {
+    "idx": 114,
+    "split": "val",
+    "start": 21888,
+    "end": 22080,
+    "text": "The plot exhibits a relatively stationary level and stable variability throughout, with a prominent sharp spike pointing upwards near 55% of the timeline duration."
+  },
+  {
+    "idx": 115,
+    "split": "val",
+    "start": 22080,
+    "end": 22272,
+    "text": "The time series shows a generally constant level with low variability, marked by a few sudden downward drops and a sharp upward peak near 95% of the total duration."
+  },
+  {
+    "idx": 116,
+    "split": "val",
+    "start": 22272,
+    "end": 22464,
+    "text": "The series maintains a stable level with moderate fluctuations, displaying a series of sharp, narrow upward spikes distributed across the first half of the timeline."
+  },
+  {
+    "idx": 117,
+    "split": "val",
+    "start": 22464,
+    "end": 22656,
+    "text": "The time series exhibits a consistent baseline level with low variability, featuring a single prominent sharp upward spike located near 95% of the timeline."
+  },
+  {
+    "idx": 118,
+    "split": "val",
+    "start": 22656,
+    "end": 22848,
+    "text": "The plot displays a stable mean level and constant variability, interrupted by a distinct clustered upward spike around 30% to 35% of the total duration."
+  },
+  {
+    "idx": 119,
+    "split": "val",
+    "start": 22848,
+    "end": 23040,
+    "text": "The time series remains stable with low baseline variability, featuring two sharp upward peaks closely situated near 35% and a smaller isolated spike around 75% of the duration."
+  },
+  {
+    "idx": 120,
+    "split": "val",
+    "start": 23040,
+    "end": 23232,
+    "text": "The plot shows a decreasing trend in amplitude towards the right with consistent baseline variability, marked by several prominent upward spikes starting near 15% and continuing past the middle."
+  },
+  {
+    "idx": 121,
+    "split": "val",
+    "start": 23232,
+    "end": 23424,
+    "text": "The time series maintains a relatively stable level and low variability, containing a sharp upward spike and subsequent increased fluctuations around 60% of the timeline."
+  },
+  {
+    "idx": 122,
+    "split": "val",
+    "start": 23424,
+    "end": 23616,
+    "text": "The plot displays a distinct regime shift at the midpoint, transitioning abruptly from fluctuating blue channels on the left to varying orange channels on the right."
+  },
+  {
+    "idx": 123,
+    "split": "val",
+    "start": 23616,
+    "end": 23808,
+    "text": "This time series plot displays a relatively stable mean level with high variability, featuring a sharp upward spike in orange near 3% followed by a downward spike near 31%, with no other clearly visible abrupt changes."
+  },
+  {
+    "idx": 124,
+    "split": "val",
+    "start": 23808,
+    "end": 24000,
+    "text": "This time series plot shows a stable level and moderate variability, with a sharp upward spike in blue and other colors near 31% and a late upward surge reaching 100%, while otherwise exhibiting no other clearly visible abrupt changes."
+  },
+  {
+    "idx": 125,
+    "split": "val",
+    "start": 24000,
+    "end": 24192,
+    "text": "This time series plot shows an elevated blue level and higher variability in the first half which drops to a stable level around 50%, with no other clearly visible abrupt changes."
+  },
+  {
+    "idx": 126,
+    "split": "val",
+    "start": 24192,
+    "end": 24384,
+    "text": "This time series plot shows a stable overall level with moderate variability, featuring a sharp upward spike near 11% and another prominent peak near 95%, with no other clearly visible abrupt changes."
+  },
+  {
+    "idx": 127,
+    "split": "val",
+    "start": 24384,
+    "end": 24576,
+    "text": "This time series plot exhibits a relatively stable level and moderate variability, characterized by sharp peaks around 11% and 31%, and increased fluctuations with higher peaks spanning from 75% to 95%."
+  },
+  {
+    "idx": 128,
+    "split": "val",
+    "start": 24576,
+    "end": 24768,
+    "text": "This time series plot maintains a stable baseline level and low variability, featuring several sharp upward spikes early before 25% and a very prominent narrow peak near 94%, with no other clearly visible abrupt changes."
+  },
+  {
+    "idx": 129,
+    "split": "val",
+    "start": 24768,
+    "end": 24960,
+    "text": "This time series plot shows a stable trend and moderate variability, featuring several scattered upward spikes and a sharp downward drop to negative values right at the 100% position."
+  },
+  {
+    "idx": 130,
+    "split": "val",
+    "start": 24960,
+    "end": 25152,
+    "text": "This time series plot displays a stable level up to 25%, followed by a sharp upward spike, fluctuations around 38%, and a steep downward drop with high variability between 65% and 75%."
+  },
+  {
+    "idx": 131,
+    "split": "val",
+    "start": 25152,
+    "end": 25344,
+    "text": "This time series plot shows a stable mean level with high variability and numerous recurring sharp upward and downward rectangular-like fluctuations across the entire duration."
+  },
+  {
+    "idx": 132,
+    "split": "val",
+    "start": 25344,
+    "end": 25536,
+    "text": "This time series plot exhibits a stable level and moderate variability in the first half, transitioning into a series of pronounced upward spikes and higher fluctuations between 65% and 100%."
+  },
+  {
+    "idx": 133,
+    "split": "val",
+    "start": 25536,
+    "end": 25728,
+    "text": "This time series plot displays a stable level with constant variability across the timeline, accompanied by an initial positive peak near 0% and a final negative drop at 100%, without any discernible periodicity."
+  },
+  {
+    "idx": 134,
+    "split": "val",
+    "start": 25728,
+    "end": 25920,
+    "text": "The time series exhibits a relatively stable level and constant variability overall, featuring several distinct upward spikes around 25%, 50%, and an abrupt elevated plateau towards 100% with no clear periodicity."
+  },
+  {
+    "idx": 135,
+    "split": "val",
+    "start": 25920,
+    "end": 26112,
+    "text": "This time series plot shows a stable level with moderate variability, featuring an abrupt downward triangular drop near 75% and a cluster of sharp positive spikes around 50%, while no periodic patterns are visible."
+  },
+  {
+    "idx": 136,
+    "split": "val",
+    "start": 26112,
+    "end": 26304,
+    "text": "The time series displays a stable mean level with consistent variability throughout, featuring a prominent sharp positive spike near 10% and several smaller periodic fluctuations across the timeline."
+  },
+  {
+    "idx": 137,
+    "split": "val",
+    "start": 26304,
+    "end": 26496,
+    "text": "This time series shows a stable baseline level with constant variability, featuring a sharp asymmetric cluster of positive peaks between 15% and 25% followed by a flat plateau up to 100%, with no periodicity."
+  }
+]

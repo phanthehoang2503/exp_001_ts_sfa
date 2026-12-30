@@ -21,39 +21,94 @@ source_papers:
 - **Tiêu chí thành công:** **Go (Stage 0 $\to$ Stage 1):** Trên 3 máy `SMD` (`machine-1-1`, `machine-1-2`, `machine-2-1`, `seed=42`, `eval_stride=1`), `A2 (TS-SFA)` đạt $\Delta\text{VUS-PR} \ge +0.015$ so với `A0 (Base 1D-Conv Forecasting AE)`, đồng thời vượt **cả 3 control** (`A1a` Random Orthogonal Bank, `A1b` Numeric-Stats SFA, và 0-train `K-Means(64) Distance`) tối thiểu $+0.005$ `VUS-PR`; nhánh FiLM không collapse ($\|\gamma\|, \|\beta\| > 10^{-3}$, $\bar{\alpha} \in [0.15, 0.85]$) và K-Means routing không suy biến ($0.1 < H(w)/\log(64) < 0.95$). **Pivot:** Nếu `Stage 0a` cho thấy `A0` thua nặng `Vanilla-AE` (`> 0.08 VUS-PR`) trên anomaly dài $\to$ pivot ngay sang **Joint Reconstruction–Forecasting (`AER`)** trước khi gọi LLM; nếu `A2 > A0` nhưng `A2 \le A1a` hoặc `A2 \le A1b` $\to$ pivot thử `A2+align` (Cross-Modal Alignment Loss), **Shared-Bank cross-machine**, hoặc **VLM 2-Panel Plot** (chỉ thay `captions.json`); nếu `2T'` làm tụt điểm so với `2C`-only $\to$ bỏ nhánh temporal, giữ Channel-only FiLM. **Kill:** Nếu `A2 \le A0` và `A2 \le A1a` trên cả hai nguồn caption Text-LLM và VLM dù FiLM/routing khỏe mạnh $\to$ dừng hướng `SFA` trên bottleneck Forecasting AE và ghi kết quả âm vào `findings_ledger.md`. **Stage 1 Target:** Trên `SMD` 28/28 (`seed=42`, causal), `TS-SFA` vượt `Vanilla-AE (0.4706)` và `STREAM-VAE causal (0.4081)` về `VUS-PR` (không PA).
 - **Ngày tạo:** 2026-12-29
 
-## Cấu trúc & Lệnh chạy nhanh
-Mirror trực tiếp **1–1** cấu trúc 5 file của `tools/Modified-SFA-main/Modified-SFA-main/`:
+## Cấu trúc Repository (5 Backbones × 4 Datasets)
 
-| File gốc (`Modified-SFA-main/`) | File trong `exp_001_ts_sfa/` | Điều chỉnh cho TSAD |
+Toàn bộ thí nghiệm `EXP-001` (`TS-SFA`) và backbone thứ 5 `CrossAD` (`EXP-002`) được tổ chức gọn gàng, độc lập và sẵn sàng tái lập:
+
+```text
+exp_001_ts_sfa/
+├── config.yaml                  # Config chính (SMD, ConvTSAE, STREAM-VAE, K=64 bank)
+├── requirements.txt             # Dependencies chung cho runner & export_excel.py
+├── run.py                       # CLI: --backbone conv|streamvae (smoke / 0a / 0b / 1)
+├── run_multidataset.py          # CLI: PSM, MSL, SMAP × (STREAM-VAE, ConvTSAE, MSCAD)
+├── build_semantic_bank.py       # Offline K=64 cluster digest -> LLM -> CLIP E_bank
+├── raw_caption_bank.py          # Align raw VLM captions (.jsonl) per SMD machine -> CLIP
+├── export_excel.py              # Xuất bảng tổng hợp exp_001_ts_sfa_results.xlsx (đọc live crossad/results/)
+├── src/
+│   ├── sfa/                     # Mirror 1–1 tools/Modified-SFA-main/
+│   │   ├── modified_sfa.py      # ModifiedSFA (3D/4D, L2-norm, zero-init, sfa_mode)
+│   │   ├── fusion.py            # AdaptiveFusion (Conv1d / Conv2d gate)
+│   │   ├── clip_text_encoder.py # Frozen CLIPTextEncoder (+ L2-norm & --mock-clip)
+│   │   ├── ts_captioner.py      # TimeSeriesCaptioner (gemini / openai_compat / template)
+│   │   └── text_guidance.py     # TextGuidance + SemanticBankGuidance
+│   ├── backbones/               # 4 backbones của EXP-001
+│   │   ├── conv_ae.py           # ConvTSAE (Recon & Forecasting H=16) + DLinearForecaster
+│   │   ├── streamvae_sfa.py     # STREAM-VAE + ModifiedSFA (es_mode=val_nll, --sfa-gate-moe)
+│   │   └── mscad_sfa.py         # MSCAD (d_model=256) + zero-init ModifiedSFA
+│   └── utils/
+│       ├── data_smd.py          # Train-only z-score, X_past windowing, PCA-24, numeric stats
+│       └── metrics.py           # VUS-PR / VUS-ROC / AUPRC / AUROC / Best-F1 / PA-F1-best
+├── crossad/                     # Backbone thứ 5: CrossAD + ModifiedSFA + Align (EXP-002)
+│   ├── crossad_core/            # Kiến trúc CrossAD lõi
+│   ├── modules/                 # TSModifiedSFA, TextTSAlign, ResidualVAEHead, CrossADMultimodal
+│   ├── configs/                 # model_configs_0.json & baseline_smd_metrics.json
+│   ├── ts_ad_evaluation/        # Evaluator chuẩn từ repo gốc CrossAD
+│   ├── results/                 # Toàn bộ 7 run (baseline + 6 ablations) & ablation_summary.csv
+│   ├── train_eval.py            # CLI train / eval / ablation (SMD concat)
+│   ├── smoke_test.py            # Kiểm chứng nhanh end-to-end
+│   └── colab_run.ipynb          # Notebook chạy GPU Colab
+├── captions/                    # Bundled raw VLM text captions (~2 MB, thuần text)
+│   ├── SMD/                     # {train,val,test}_captions.jsonl
+│   └── PSM/                     # {train,val,test}_captions.json + generate_psm_text.py
+└── results/
+    ├── *.json                   # 11+ JSON kết quả đã verified (SMD, PSM, MSL, SMAP)
+    ├── banks/                   # *_k64_captions.json (*.pt CLIP banks được gitignore)
+    └── logs/                    # Toàn bộ log huấn luyện
+```
+
+| File gốc (`Modified-SFA-main/`) | File trong `src/sfa/` | Điều chỉnh cho TSAD |
 | :--- | :--- | :--- |
-| `image_captioner.py` (`ImageCaptioner`) | [`ts_captioner.py`](ts_captioner.py) (`TimeSeriesCaptioner`) | Đọc Compact Numeric Digest (thay PNG), hỗ trợ `gemini`, `openai_compat`, `template`. |
-| `clip_text_encoder.py` (`CLIPTextEncoder`) | [`clip_text_encoder.py`](clip_text_encoder.py) (`CLIPTextEncoder`) | Giữ nguyên khóa `.eval()`, thêm **L2-normalize** & `--mock-clip` cho smoke test. |
-| `text_guidance.py` (`TextGuidance`) | [`text_guidance.py`](text_guidance.py) (`TextGuidance` + `SemanticBankGuidance`) | Thêm `SemanticBankGuidance` tra cứu `E_bank` offline bằng soft-attention chuẩn hóa theo `dist_scale`. |
-| `fusion.py` (`AdaptiveFusion`) | [`fusion.py`](fusion.py) (`AdaptiveFusion`) | Hỗ trợ cả `spatial_dims=1` (`Conv1d` cho `[B, C, T']`) lẫn `spatial_dims=2` (`Conv2d` gốc cho `[B, C, H, W]`). |
-| `Modified_SFA_v1.py` (`ModifiedSFA`) | [`modified_sfa.py`](modified_sfa.py) (`ModifiedSFA`) | Giữ nguyên tên `proj_channel` / `proj_spatial` & signature `forward(fmap, e)`; nhận cả 3D/4D, thêm **zero-init** & `sfa_mode`. |
+| `image_captioner.py` (`ImageCaptioner`) | [`src/sfa/ts_captioner.py`](src/sfa/ts_captioner.py) | Đọc Compact Numeric Digest (thay PNG), hỗ trợ `gemini`, `openai_compat`, `template`. |
+| `clip_text_encoder.py` (`CLIPTextEncoder`) | [`src/sfa/clip_text_encoder.py`](src/sfa/clip_text_encoder.py) | Giữ nguyên khóa `.eval()`, thêm **L2-normalize** & `--mock-clip` cho smoke test. |
+| `text_guidance.py` (`TextGuidance`) | [`src/sfa/text_guidance.py`](src/sfa/text_guidance.py) | Thêm `SemanticBankGuidance` tra cứu `E_bank` offline bằng soft-attention chuẩn hóa theo `dist_scale`. |
+| `fusion.py` (`AdaptiveFusion`) | [`src/sfa/fusion.py`](src/sfa/fusion.py) | Hỗ trợ cả `spatial_dims=1` (`Conv1d` cho `[B, C, T']`) lẫn `spatial_dims=2` (`Conv2d` gốc cho `[B, C, H, W]`). |
+| `Modified_SFA_v1.py` (`ModifiedSFA`) | [`src/sfa/modified_sfa.py`](src/sfa/modified_sfa.py) | Giữ nguyên tên `proj_channel` / `proj_spatial` & signature `forward(fmap, e)`; nhận cả 3D/4D, thêm **zero-init** & `sfa_mode`. |
 
-- [`models.py`](models.py): `ConvTSAE` (mặc định **`task="reconstruction"`**, chuyển sang forecasting bằng `--task forecasting`) bọc `ModifiedSFA` + `AdaptiveFusion`, kèm `DLinearForecaster`, `persistence_forecast`.
-- [`streamvae_sfa.py`](streamvae_sfa.py): bản tự đóng gói `STREAM-VAE` (`FastLearnableEMA` + `MultiheadGQA` + MoE) có gắn `ModifiedSFA` + `AdaptiveFusion` ngay sau `out2` (`streamvae.py:210`), kèm fix EarlyStopping `--es-mode val_nll` và tùy chọn `--sfa-gate-moe`.
-- [`data_smd.py`](data_smd.py): train-only z-score (`1e-8` guard), `make_recon_indices` (mặc định **`cond_source="past"`**: `X_past = X[i-W:i]` không chồng lấn `X_curr`), `align_recon_scores`, `WindowFeatureExtractor` (PCA-24), vectorized numeric stats (`A1b`), `causal_multistep_aggregate`.
-- [`metrics.py`](metrics.py): vectorized `VUS-PR`/`VUS-ROC`/`AUPRC`/`AUROC`/`Best-F1`/`PA-F1-best` đồng bộ với `repro_2026_Ozer_STREAMVAE/metrics_eval.py`.
-- [`build_semantic_bank.py`](build_semantic_bank.py): dựng offline `results/banks/<machine>_k64.pt` + `captions.json` (lưu kèm `dist_scale`, hỗ trợ `--shared` và `--captions-json`).
-- [`config.yaml`](config.yaml) & [`run.py`](run.py): auto-detect `cuda` (TF32 + AMP + GPU staging) vs `cpu` (`fp32`), hỗ trợ `--backbone conv|streamvae`.
+## Data Setup
+
+Raw datasets, checkpoints (`*.pth`) và precomputed CLIP banks (`*.pt`) không đẩy lên Git (đã liệt kê trong `.gitignore`). Các file text caption (`captions/SMD/` và `captions/PSM/`, `~2 MB`) đã đi kèm sẵn trong repo.
+
+| Tài nguyên | Vị trí đặt khi chạy | Nguồn tải / Cách tạo |
+| :--- | :--- | :--- |
+| **`SMD` (28 máy)** | `data/SMD_entities/{train,test,test_label}/` | `NetManAIOps/OmniAnomaly` (`ServerMachineDataset`) |
+| **`PSM` (raw)** | `data/PSM/` *(tự cache)* | `run_multidataset.py` **tự động tải** qua HTTP Range từ zip chính thức của `decisionintelligence/CrossAD` |
+| **`MSL`** | `data/MSL/{train,test,test_label}.npy` | Kaggle `karweii/time-series-for-anomaly-detection` |
+| **`SMAP`** | `data/SMAP/{train,test,test_label}.npy` | Kaggle `karweii/time-series-for-anomaly-detection` |
+| **`CrossAD` assets** | `crossad/data/smd_prepared.npz`, `crossad/pretrained/checkpoint.pth`, `crossad/data/text_captions/SMD/*_clip.pt` | Xem [`crossad/README.md`](crossad/README.md) (chỉ cần nếu retrain `CrossAD`; `export_excel.py` đọc thẳng JSON trong `crossad/results/`) |
+| **CLIP Banks (`*.pt`)** | `results/banks/*.pt` | Regenerate bằng `build_semantic_bank.py` / `raw_caption_bank.py`, hoặc lấy backup từ Google Drive lab (`TSAD_AIC`) |
+
+*(Khi clone độc lập, đặt raw data vào `exp_001_ts_sfa/data/`; khi chạy trong monorepo `TSAD_AIC`, `run.py` và `run_multidataset.py` tự fallback sang `../../data/`.)*
+
+## Lệnh chạy nhanh
 
 ```bash
-# --- Smoke test CPU ---
-python -u 04_experiments/exp_001_ts_sfa/run.py --backbone conv --stage smoke
-python -u 04_experiments/exp_001_ts_sfa/run.py --backbone streamvae --stage smoke
+# --- 1. Smoke tests (CPU) ---
+python -u run.py --backbone conv --stage smoke
+python -u run.py --backbone streamvae --stage smoke
 
-# --- STREAM-VAE + ModifiedSFA (khuyên chạy trên Colab T4 qua tools/rz.sh, ~8–10 phút / ~0.25 CU) ---
-bash tools/rz.sh new T4
-bash tools/rz.sh push 04_experiments/exp_001_ts_sfa SMD_entities
-bash tools/rz.sh push-path 04_experiments/exp_001_ts_sfa/results/banks
-bash tools/rz.sh start 04_experiments/exp_001_ts_sfa sv_s0b "--backbone streamvae --stage 0b --sfa-ablation"
-bash tools/rz.sh pull 04_experiments/exp_001_ts_sfa
-bash tools/rz.sh stop-session
+# --- 2. SMD 28/28 (ConvTSAE / STREAM-VAE) ---
+python -u run.py --backbone streamvae --stage 0b --machines machine-1-1
+python -u run.py --backbone conv --stage 1
 
-# (Hoặc chạy lẻ 1 máy trên CPU local):
-python -u 04_experiments/exp_001_ts_sfa/run.py --backbone streamvae --stage 0b --machines machine-1-1
+# --- 3. Multi-dataset: PSM, MSL, SMAP × (STREAM-VAE, ConvTSAE, MSCAD) ---
+python -u run_multidataset.py --datasets psm,msl,smap
+
+# --- 4. CrossAD (EXP-002, xem chi tiết tại crossad/README.md) ---
+python -u crossad/smoke_test.py
+python -u crossad/train_eval.py --stage baseline_check --fast_eval --exp_name smoke_parity
+
+# --- 5. Xuất bảng tổng hợp Excel (tự đọc live JSON trong results/ & crossad/results/) ---
+python -u export_excel.py
 ```
 
 ## Kết quả thực nghiệm (Results Log)

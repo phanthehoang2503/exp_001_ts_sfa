@@ -36,8 +36,14 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from build_semantic_bank import build_bank, compute_dist_scale, make_random_orthogonal_bank
-from clip_text_encoder import CLIPTextEncoder
-from data_smd import (
+from raw_caption_bank import lookup_raw_caption_embs
+from src.backbones.conv_ae import ConvTSAE, DLinearForecaster, persistence_forecast
+from src.backbones.streamvae_sfa import StreamVAESFA, streamvae_loss, update_controlvae_beta
+from src.sfa.clip_text_encoder import CLIPTextEncoder
+from src.sfa.fusion import AdaptiveFusion
+from src.sfa.modified_sfa import ModifiedSFA
+from src.sfa.text_guidance import SemanticBankGuidance
+from src.utils.data_smd import (
     WindowFeatureExtractor,
     align_recon_scores,
     causal_multistep_aggregate,
@@ -48,14 +54,15 @@ from data_smd import (
     make_recon_indices,
     make_window_indices,
 )
-from fusion import AdaptiveFusion
-from metrics import evaluate_all
-from modified_sfa import ModifiedSFA
-from models import ConvTSAE, DLinearForecaster, persistence_forecast
-from raw_caption_bank import lookup_raw_caption_embs
-from streamvae_sfa import StreamVAESFA, streamvae_loss, update_controlvae_beta
-from text_guidance import SemanticBankGuidance
+from src.utils.metrics import evaluate_all
 from torch.distributions import Normal
+
+
+def _resolve_smd_root(cfg: dict[str, Any]) -> Path:
+    local_root = HERE / "data" / "SMD_entities"
+    if local_root.is_dir():
+        return local_root.resolve()
+    return (HERE / cfg["data"]["smd_root"]).resolve()
 
 # Reference numbers from REPRO-2026_Ozer_STREAMVAE (SMD seed=42, fair causal)
 REF_SMD_SEED42 = {
@@ -517,7 +524,7 @@ def _load_or_build_bank(
 def run_smoke(cfg: dict[str, Any], log: Any) -> None:
     log("=== STAGE SMOKE (default RECONSTRUCTION + cond_source='past': 3D/4D parity, polarity, 2-ep A0/A1a/A1b/A2) ===")
     set_seed(int(cfg["seed"]))
-    smd_root = (HERE / cfg["data"]["smd_root"]).resolve()
+    smd_root = _resolve_smd_root(cfg)
     tr, te, lb = load_smd_machine(smd_root, "machine-1-1")
     tr_s, te_s, lb_s = tr[:1600], te[:1000], lb[:1000].copy()
     if lb_s.sum() == 0:
@@ -872,7 +879,7 @@ def _train_and_eval_streamvae(
 def run_smoke_streamvae(cfg: dict[str, Any], log: Any) -> None:
     log("=== STAGE SMOKE (STREAM-VAE + ModifiedSFA, cond_source='past', es_mode='val_nll') ===")
     set_seed(int(cfg["seed"]))
-    smd_root = (HERE / cfg["data"]["smd_root"]).resolve()
+    smd_root = _resolve_smd_root(cfg)
     tr, te, lb = load_smd_machine(smd_root, "machine-1-1")
     tr_s, te_s, lb_s = tr[:800], te[:600], lb[:600].copy()
     if lb_s.sum() == 0:
@@ -1028,7 +1035,7 @@ def main() -> None:
         device, use_amp, amp_dtype = get_device_and_amp(bool(cfg["training"].get("use_amp", True)))
         log(f"EXP-001 stage={args.stage} backbone={backbone} task={task} cond={cond_source} device={device} amp={use_amp} ({amp_dtype}) seed={cfg['seed']}")
 
-        smd_root = (HERE / cfg["data"]["smd_root"]).resolve()
+        smd_root = _resolve_smd_root(cfg)
         if args.machines:
             machines = [m.strip() for m in args.machines.split(",") if m.strip()]
         elif args.stage == "1":
