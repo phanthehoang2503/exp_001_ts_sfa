@@ -239,36 +239,45 @@ def load_exp002_crossad_smd() -> dict[str, Any]:
     return {"rows": rows, "by_run": {r["run"]: r for r in rows}}
 
 
-# Display names for Table 2A (hides internal arm codes in Excel output)
 EXP1_ARM_LABELS = {
-    "A0": "Base (No Text)",
-    "A1b": "+ Numeric Stats (Dual-Axis FiLM)",
-    "A3": "+ Direct VLM (Dual-Axis FiLM)",
-    "A3_temporal": "+ Direct VLM (Temporal FiLM)",
-    "A3shuf_temporal": "+ Shuffled VLM (Temporal FiLM)",
-    "A3curr_temporal": "+ Direct VLM (Current Window, Acausal)",
-    "A3_temporal_moe": "+ Direct VLM (Temporal FiLM + MoE Gate)",
-    "DLinear": "DLinear (Baseline)",
+    "A0": "Backbone Only",
+    "A1b": "+ Numeric Stats — Dual-Axis FiLM",
+    "A3": "+ VLM Captions — Dual-Axis FiLM",
+    "A3_temporal": "+ VLM Captions — Temporal FiLM",
+    "A3shuf_temporal": "+ Shuffled VLM — Temporal FiLM",
+    "A3curr_temporal": "+ VLM Captions — Current Window",
+    "A3_temporal_moe": "+ VLM Captions — Temporal FiLM + MoE",
+    "DLinear": "DLinear",
 }
 
 EXP2_RUN_LABELS = {
-    "baseline_smd": "Base CrossAD (Pretrained Ckpt)",
-    "smd_crossad_sfa_main": "Direct VLM (Temporal FiLM, step=8, Current)",
-    "A0_adapter_only": "Direct VLM (Adapter-Only, Dual-Axis, Current)",
-    "A1_adapter_plus_decoder": "Direct VLM (Adapter+Decoder, Dual-Axis, Current)",
-    "A2_temporal_only": "Direct VLM (Adapter+Decoder, Temporal, Current)",
-    "A3_past_cond": "Direct VLM (Adapter+Decoder, Dual-Axis, Past)",
-    "A4_random_ctrl": "Random Vector Control (Adapter+Decoder, Dual-Axis)",
+    "baseline_smd": "Base CrossAD",
+    "smd_crossad_sfa_main": "VLM — Temporal FiLM, stride=8",
+    "A0_adapter_only": "VLM — Adapter Only",
+    "A1_adapter_plus_decoder": "VLM — Dual-Axis FiLM",
+    "A2_temporal_only": "VLM — Temporal FiLM",
+    "A3_past_cond": "VLM — Past Window",
+    "A4_random_ctrl": "Random Embeddings",
+}
+
+EXP2_RUN_SETTINGS = {
+    "baseline_smd": "Pretrained checkpoint",
+    "smd_crossad_sfa_main": "Adapter+Decoder / Temporal / Current, s=8",
+    "A0_adapter_only": "Adapter Only / Dual-Axis / Current",
+    "A1_adapter_plus_decoder": "Adapter+Decoder / Dual-Axis / Current",
+    "A2_temporal_only": "Adapter+Decoder / Temporal / Current",
+    "A3_past_cond": "Adapter+Decoder / Dual-Axis / Past",
+    "A4_random_ctrl": "Adapter+Decoder / Dual-Axis / Random",
 }
 
 # Verified colleague CrossAD PSM results (no local JSON folder; from uploaded screenshot)
 CROSSAD_PSM = [
-    ("Base (No Text)", 0.4613, 0.4955, 0.6922),
-    ("+ Random Vector (Control)", 0.4895, 0.5408, 0.7112),
-    ("+ Numeric Stats (Control)", 0.4765, 0.5202, 0.7042),
-    ("+ Direct VLM Text", 0.4930, 0.5559, 0.7222),
-    ("PCA-Error (Reference)", 0.5423, None, None),
-    ("CrossAD Paper (Table 1)", None, 0.5596, 0.7302),
+    ("Backbone Only", 0.4613, 0.4955, 0.6922),
+    ("+ Random Embeddings", 0.4895, 0.5408, 0.7112),
+    ("+ Numeric Stats", 0.4765, 0.5202, 0.7042),
+    ("+ VLM Captions", 0.4930, 0.5559, 0.7222),
+    ("PCA-Error", 0.5423, None, None),
+    ("CrossAD — Paper Reported", None, 0.5596, 0.7302),
 ]
 
 
@@ -321,7 +330,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
 
     ws.merge_cells("A1:L1")
     t = ws["A1"]
-    t.value = "EXP-001 (TS-SFA) & EXP-002 (CrossAD) — Full Direct-VLM Ablations & FiLM Diagnostics (SMD & PSM)"
+    t.value = "Full Direct-VLM Ablations & FiLM Diagnostics — SMD & PSM"
     t.font = F_TITLE
     t.fill = FILL_TITLE
     t.alignment = AL_CENTER
@@ -329,17 +338,17 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
 
     ws.merge_cells("A2:L2")
     st = ws["A2"]
-    st.value = "Scope: 2 captioned datasets (SMD & PSM), Direct Plot → VLM → CLIP pipeline only (seed=42). Peach = acausal [curr] / Identity Shortcut diagnostic."
+    st.value = "Scope: SMD & PSM with Direct Plot → VLM → CLIP pipeline, seed=42. Peach = acausal current-window diagnostic."
     st.font = F_SUBTITLE
     st.alignment = AL_CENTER
     ws.row_dimensions[2].height = 18
 
     # =========================================================================
-    # TABLE 2A: Full Direct-VLM Arm Breakdown (EXP-001, SMD 28m & PSM)
+    # TABLE 2A: Full Direct-VLM Arm Breakdown (SMD — 28 Entities & PSM)
     # =========================================================================
     r = 4
     ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=12)
-    sec = ws.cell(row=r, column=1, value="Table 2A — Full Direct-VLM Arm Breakdown (Our Team, EXP-001, seed=42)")
+    sec = ws.cell(row=r, column=1, value="Table 2A — Full Direct-VLM Ablations, Seed 42")
     sec.font = F_SEC
     sec.fill = FILL_TITLE
     sec.alignment = AL_LEFT
@@ -359,7 +368,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
         ws.cell(row=r_hdr1, column=cc).fill = FILL_TITLE
         ws.cell(row=r_hdr2, column=cc).fill = FILL_TITLE
 
-    for c_start, ds_name in ((7, "SMD (28m)"), (10, "PSM")):
+    for c_start, ds_name in ((7, "SMD — 28 Entities"), (10, "PSM")):
         ws.merge_cells(start_row=r_hdr1, start_column=c_start, end_row=r_hdr1, end_column=c_start + 2)
         hc = ws.cell(row=r_hdr1, column=c_start, value=ds_name)
         hc.font = F_HDR_MAIN
@@ -394,59 +403,59 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
 
     arm_blocks = [
         (
-            "STREAM-VAE\n(endpoint_nll, s42)",
+            "STREAM-VAE\nEndpoint NLL",
             "STREAM-VAE",
             [
-                ("A0", "no text (es=val_nll)", None),
-                ("A1b", "past / stats 2C+2T' control", None),
-                ("A3", "past / Direct VLM 2C+2T'", None),
-                ("A3_temporal", "past / Direct VLM 2T'", None),
-                ("A3shuf_temporal", "past / shuffled Direct VLM 2T'", None),
-                ("A3curr_temporal", "acausal [curr] / Direct VLM 2T'", "acausal"),
-                ("A3_temporal_moe", "past / Direct VLM 2T' + MoE gate", None),
+                ("A0", "No text · early-stop on val NLL", None),
+                ("A1b", "Past window · numeric summary 2C+2T'", None),
+                ("A3", "Past window · VLM 2C+2T'", None),
+                ("A3_temporal", "Past window · VLM 2T'", None),
+                ("A3shuf_temporal", "Past window · shuffled VLM 2T'", None),
+                ("A3curr_temporal", "Current window · acausal VLM 2T'", "acausal"),
+                ("A3_temporal_moe", "Past window · VLM 2T' + MoE gate", None),
             ],
         ),
         (
-            "STREAM-VAE\n[win_mean_end]",
+            "STREAM-VAE\nWindow-Mean NLL",
             "STREAM-VAE_wm_end",
             [
-                ("A0", "win_mean_end / no text", "wm_end"),
-                ("A1b", "win_mean_end / stats", "wm_end"),
-                ("A3", "win_mean_end / Direct VLM 2C+2T'", "wm_end"),
-                ("A3_temporal", "win_mean_end / Direct VLM 2T'", "wm_end"),
-                ("A3shuf_temporal", "win_mean_end / shuffled VLM", "wm_end"),
-                ("A3curr_temporal", "win_mean_end / acausal [curr]", "acausal"),
-                ("A3_temporal_moe", "win_mean_end / Direct VLM + MoE", "wm_end"),
+                ("A0", "Window-mean NLL · no text", "wm_end"),
+                ("A1b", "Window-mean NLL · numeric summary", "wm_end"),
+                ("A3", "Window-mean NLL · VLM 2C+2T'", "wm_end"),
+                ("A3_temporal", "Window-mean NLL · VLM 2T'", "wm_end"),
+                ("A3shuf_temporal", "Window-mean NLL · shuffled VLM 2T'", "wm_end"),
+                ("A3curr_temporal", "Window-mean NLL · acausal current VLM", "acausal"),
+                ("A3_temporal_moe", "Window-mean NLL · VLM 2T' + MoE gate", "wm_end"),
             ],
         ),
         (
-            "ConvTSAE (Recon)\n(endpoint_mse, s42)",
+            "ConvTSAE\nReconstruction",
             "ConvTSAE_recon",
             [
-                ("A0", "no text", None),
-                ("A3_temporal", "past / Direct VLM 2T'", None),
-                ("A3shuf_temporal", "past / shuffled Direct VLM 2T'", None),
-                ("A3curr_temporal", "acausal [curr] / Direct VLM 2T'", "acausal"),
+                ("A0", "No text · endpoint MSE", None),
+                ("A3_temporal", "Past window · VLM 2T'", None),
+                ("A3shuf_temporal", "Past window · shuffled VLM 2T'", None),
+                ("A3curr_temporal", "Current window · acausal VLM 2T'", "acausal"),
             ],
         ),
         (
-            "ConvTSAE (Forecast)\n(H=16, agg, s42)",
+            "ConvTSAE\nForecasting, H=16",
             "ConvTSAE_forecast",
             [
-                ("DLinear", "baseline (no SFA)", None),
-                ("A0", "no text", None),
-                ("A3_temporal", "past / Direct VLM 2T'", None),
-                ("A3shuf_temporal", "past / shuffled Direct VLM 2T'", None),
+                ("DLinear", "Linear forecasting baseline", None),
+                ("A0", "No text · aggregated MSE", None),
+                ("A3_temporal", "Past window · VLM 2T'", None),
+                ("A3shuf_temporal", "Past window · shuffled VLM 2T'", None),
             ],
         ),
         (
-            "MSCAD\n(d_model=256, s42)",
+            "MSCAD",
             "MSCAD",
             [
-                ("A0", "no text (exact zero-init ref)", None),
-                ("A3_temporal", "past / Direct VLM 2T'", None),
-                ("A3shuf_temporal", "past / shuffled Direct VLM 2T'", None),
-                ("A3curr_temporal", "acausal [curr] / Direct VLM 2T'", "acausal"),
+                ("A0", "No text · exact zero-init reference, d=256", None),
+                ("A3_temporal", "Past window · VLM 2T'", None),
+                ("A3shuf_temporal", "Past window · shuffled VLM 2T'", None),
+                ("A3curr_temporal", "Current window · acausal VLM 2T'", "acausal"),
             ],
         ),
     ]
@@ -530,7 +539,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     note2a = ws.cell(
         row=cur,
         column=1,
-        value="Note: Green bold = best causal variant per column within each block (acausal current-window excluded from highlights). Peach = acausal diagnostic; slate = STREAM-VAE win_mean_end view.",
+        value="Note: Green bold = best causal variant per column within each block. Acausal current-window variants are excluded from highlights. Peach = acausal diagnostic; slate = window-mean NLL view.",
     )
     note2a.font = F_NOTE
     note2a.alignment = AL_LEFT
@@ -544,7 +553,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     sec2b = ws.cell(
         row=cur,
         column=1,
-        value="Table 2B — Colleague Independent CrossAD + ModifiedSFA + Align (Direct TS→VLM→Text)",
+        value="Table 2B — CrossAD + ModifiedSFA + Align, Direct Plot → VLM",
     )
     sec2b.font = F_SEC
     sec2b.fill = FILL_TITLE
@@ -554,7 +563,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
 
     # Sub-table 2B-i: PSM
     ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=12)
-    st_psm = ws.cell(row=cur, column=1, value="2B-i. CrossAD on PSM (step-wise vs paper-style scoring, verified from colleague screenshot)")
+    st_psm = ws.cell(row=cur, column=1, value="2B-i. CrossAD on PSM — Step-wise vs Paper-style Scoring")
     st_psm.font = Font(name=FONT_NAME, size=10, bold=True, color=NAVY_DARK)
     st_psm.fill = FILL_BLOCK
     st_psm.alignment = AL_LEFT
@@ -590,7 +599,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     for i, (label, step_pr, pap_pr, pap_roc) in enumerate(CROSSAD_PSM):
         ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=2)
         lc = ws.cell(row=cur, column=1, value=label)
-        lc.font = F_DATA_BOLD if label == "+ Direct VLM Text" else F_DATA
+        lc.font = F_DATA_BOLD if label == "+ VLM Captions" else F_DATA
         lc.alignment = AL_LEFT
 
         _write_metric_cell(ws.cell(row=cur, column=3), step_pr, FMT_4)
@@ -639,12 +648,12 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
 
         ws.merge_cells(start_row=cur, start_column=10, end_row=cur, end_column=12)
         obs = {
-            0: "Baseline (no SFA)",
-            1: "Step-wise: random control explains 89.0% of VLM gain",
-            2: "Numeric stats control < random control",
-            3: "Paper-style: random control explains 75.0% of VLM gain",
-            4: "Beats all CrossAD SFA variants step-wise!",
-            5: "Published paper number (ckpt matched)",
+            0: "No SFA baseline",
+            1: "Step-wise: random embeddings explain 89.0% of VLM gain",
+            2: "Numeric stats below random embeddings",
+            3: "Paper-style: random embeddings explain 75.0% of VLM gain",
+            4: "Beats all CrossAD SFA variants step-wise",
+            5: "Published Table 1 score, checkpoint matched",
         }[i]
         oc = ws.cell(row=cur, column=10, value=obs)
         oc.font = Font(name=FONT_NAME, size=9, italic=True, color="333333")
@@ -661,7 +670,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     st_smd = ws.cell(
         row=cur,
         column=1,
-        value="2B-ii. EXP-002 CrossAD on SMD (concat, live from crossad/results/) — λ=0.00 disables Align score (ModifiedSFA stays active!)",
+        value="2B-ii. CrossAD on SMD Concatenated — SFA-Only vs Align Sweep, live from crossad/results/",
     )
     st_smd.font = Font(name=FONT_NAME, size=10, bold=True, color=NAVY_DARK)
     st_smd.fill = FILL_BLOCK
@@ -671,9 +680,9 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
 
     r_smd_h = cur
     smd_headers = [
-        "Method / Variant", "Mode / SFA / Cond", "best_ep", "|γ_t|", "best_λ*",
-        "VUS_PR\n(λ=0, SFA)", "VUS_PR\n(best_λ)", "VUS_ROC\n(best_λ)",
-        "AUC_ROC\n(best_λ)", "AUC_PR\n(best_λ)", "F1_best\n(best_λ)", "ΔVUS_PR\n(λ=0 vs Base)",
+        "Method / Variant", "Training / FiLM / Window", "Best Ep", "|γ_t|", "Best λ*",
+        "VUS-PR\nSFA Only", "VUS-PR\nBest λ", "VUS-ROC\nBest λ",
+        "AUC-ROC\nBest λ", "AUC-PR\nBest λ", "Best F1\nBest λ", "Δ VUS-PR\nSFA vs Base",
     ]
     for col, lbl in enumerate(smd_headers, start=1):
         hc = ws.cell(row=r_smd_h, column=col, value=lbl)
@@ -698,7 +707,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
         c_run.font = F_DATA_BOLD if i == 0 else F_DATA
         c_run.alignment = AL_LEFT
 
-        c_msc = ws.cell(row=cur, column=2, value=er["mode_sfa_cond"])
+        c_msc = ws.cell(row=cur, column=2, value=EXP2_RUN_SETTINGS[er["run"]])
         c_msc.font = Font(name=FONT_NAME, size=8.5, color="333333")
         c_msc.alignment = AL_LEFT
 
@@ -765,7 +774,7 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     ws.row_dimensions[cur].height = 28
 
     col_widths_2 = {
-        1: 38, 2: 27, 3: 10.5, 4: 10.5, 5: 10.5, 6: 11.5,
+        1: 28, 2: 35, 3: 10.5, 4: 10.5, 5: 10.5, 6: 11.5,
         7: 11.5, 8: 11.5, 9: 11, 10: 11, 11: 11, 12: 15,
     }
     for col, w in col_widths_2.items():
@@ -786,7 +795,7 @@ def build_main_table(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None:
 
     ws.merge_cells("A1:H1")
     t = ws["A1"]
-    t.value = "EXP-001 (TS-SFA) & EXP-002 (CrossAD) — Main Comparison Table (5 Backbones × 2 Datasets: SMD & PSM, Direct VLM)"
+    t.value = "TSAD Multimodal FiLM Benchmark — 5 Backbones × SMD & PSM, Direct VLM"
     t.font = F_TITLE
     t.fill = FILL_TITLE
     t.alignment = AL_CENTER
@@ -802,8 +811,8 @@ def build_main_table(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None:
         ws.cell(row=3, column=col).fill = FILL_TITLE
 
     datasets = [
-        (3, "SMD (28m)"),
-        (5, "SMD (concat)"),
+        (3, "SMD — 28 Entities"),
+        (5, "SMD — Concatenated"),
         (7, "PSM"),
     ]
     for c_start, ds_name in datasets:
@@ -849,59 +858,59 @@ def build_main_table(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None:
             True,
             [
                 ("PCA-Error", "model", _row_pairs(EMPTY, EMPTY, psm["PCA-Error"])),
-                ("DLinear (Forecast)", "model", _row_pairs(_p(cf, "DLinear"), EMPTY, _p(psm["ConvTSAE_forecast"], "DLinear"))),
-                ("CrossAD Paper (Table 1)", "model", _row_pairs(EMPTY, (e2_base["vus_pr_best"], e2_base["vus_roc_best"]), (0.5596, 0.7302))),
+                ("DLinear", "model", _row_pairs(_p(cf, "DLinear"), EMPTY, _p(psm["ConvTSAE_forecast"], "DLinear"))),
+                ("CrossAD — Paper Reported", "model", _row_pairs(EMPTY, (e2_base["vus_pr_best"], e2_base["vus_roc_best"]), (0.5596, 0.7302))),
             ],
         ),
         (
-            "STREAM-VAE\n(Our Team)",
+            "STREAM-VAE",
             False,
             [
-                ("Base (No Text)", "model", _row_pairs(_p(sv_smd, "A0"), EMPTY, _p(psm["STREAM-VAE"], "A0"))),
-                ("+ Numeric Stats (Control)", "model", _row_pairs(_p(sv_smd, "A1b"), EMPTY, _p(psm["STREAM-VAE"], "A1b"))),
-                ("+ Shuffled VLM Text (Control)", "model", _row_pairs(_p(sv_smd, "A3shuf_temporal"), EMPTY, _p(psm["STREAM-VAE"], "A3shuf_temporal"))),
-                ("+ Direct VLM Text (Temporal FiLM)*", "text", _row_pairs(_p(sv_smd, "A3_temporal"), EMPTY, _p(psm["STREAM-VAE"], "A3_temporal"))),
-                ("Δ (Direct VLM − Base)", "delta", [None] * 6),
+                ("Backbone Only", "model", _row_pairs(_p(sv_smd, "A0"), EMPTY, _p(psm["STREAM-VAE"], "A0"))),
+                ("+ Numeric Stats", "model", _row_pairs(_p(sv_smd, "A1b"), EMPTY, _p(psm["STREAM-VAE"], "A1b"))),
+                ("+ Shuffled VLM Captions", "model", _row_pairs(_p(sv_smd, "A3shuf_temporal"), EMPTY, _p(psm["STREAM-VAE"], "A3shuf_temporal"))),
+                ("+ VLM Captions — Temporal FiLM*", "text", _row_pairs(_p(sv_smd, "A3_temporal"), EMPTY, _p(psm["STREAM-VAE"], "A3_temporal"))),
+                ("Δ VLM vs Backbone Only", "delta", [None] * 6),
             ],
         ),
         (
-            "ConvTSAE (Recon)\n(Our Team)",
+            "ConvTSAE\nReconstruction",
             False,
             [
-                ("Base (No Text)", "model", _row_pairs(_p(cr, "A0"), EMPTY, _p(psm["ConvTSAE_recon"], "A0"))),
-                ("+ Shuffled VLM Text (Control)", "model", _row_pairs(_p(cr, "A3shuf_temporal"), EMPTY, _p(psm["ConvTSAE_recon"], "A3shuf_temporal"))),
-                ("+ Direct VLM Text (Temporal FiLM)*", "text", _row_pairs(_p(cr, "A3_temporal"), EMPTY, _p(psm["ConvTSAE_recon"], "A3_temporal"))),
-                ("Δ (Direct VLM − Base)", "delta", [None] * 6),
+                ("Backbone Only", "model", _row_pairs(_p(cr, "A0"), EMPTY, _p(psm["ConvTSAE_recon"], "A0"))),
+                ("+ Shuffled VLM Captions", "model", _row_pairs(_p(cr, "A3shuf_temporal"), EMPTY, _p(psm["ConvTSAE_recon"], "A3shuf_temporal"))),
+                ("+ VLM Captions — Temporal FiLM*", "text", _row_pairs(_p(cr, "A3_temporal"), EMPTY, _p(psm["ConvTSAE_recon"], "A3_temporal"))),
+                ("Δ VLM vs Backbone Only", "delta", [None] * 6),
             ],
         ),
         (
-            "ConvTSAE (Forecast)\n(Our Team, H=16)",
+            "ConvTSAE\nForecasting, H=16",
             False,
             [
-                ("Base (No Text)", "model", _row_pairs(_p(cf, "A0"), EMPTY, _p(psm["ConvTSAE_forecast"], "A0"))),
-                ("+ Shuffled VLM Text (Control)", "model", _row_pairs(_p(cf, "A3shuf_temporal"), EMPTY, _p(psm["ConvTSAE_forecast"], "A3shuf_temporal"))),
-                ("+ Direct VLM Text (Temporal FiLM)*", "text", _row_pairs(_p(cf, "A3_temporal"), EMPTY, _p(psm["ConvTSAE_forecast"], "A3_temporal"))),
-                ("Δ (Direct VLM − Base)", "delta", [None] * 6),
+                ("Backbone Only", "model", _row_pairs(_p(cf, "A0"), EMPTY, _p(psm["ConvTSAE_forecast"], "A0"))),
+                ("+ Shuffled VLM Captions", "model", _row_pairs(_p(cf, "A3shuf_temporal"), EMPTY, _p(psm["ConvTSAE_forecast"], "A3shuf_temporal"))),
+                ("+ VLM Captions — Temporal FiLM*", "text", _row_pairs(_p(cf, "A3_temporal"), EMPTY, _p(psm["ConvTSAE_forecast"], "A3_temporal"))),
+                ("Δ VLM vs Backbone Only", "delta", [None] * 6),
             ],
         ),
         (
-            "MSCAD\n(Our Team, d=256)",
+            "MSCAD",
             False,
             [
-                ("Base (No Text)", "model", _row_pairs(EMPTY, EMPTY, _p(psm["MSCAD"], "A0"))),
-                ("+ Shuffled VLM Text (Control)", "model", _row_pairs(EMPTY, EMPTY, _p(psm["MSCAD"], "A3shuf_temporal"))),
-                ("+ Direct VLM Text (Temporal FiLM)*", "text", _row_pairs(EMPTY, EMPTY, _p(psm["MSCAD"], "A3_temporal"))),
-                ("Δ (Direct VLM − Base)", "delta", [None] * 6),
+                ("Backbone Only", "model", _row_pairs(EMPTY, EMPTY, _p(psm["MSCAD"], "A0"))),
+                ("+ Shuffled VLM Captions", "model", _row_pairs(EMPTY, EMPTY, _p(psm["MSCAD"], "A3shuf_temporal"))),
+                ("+ VLM Captions — Temporal FiLM*", "text", _row_pairs(EMPTY, EMPTY, _p(psm["MSCAD"], "A3_temporal"))),
+                ("Δ VLM vs Backbone Only", "delta", [None] * 6),
             ],
         ),
         (
-            "CrossAD\n(Colleague, EXP-002)",
+            "CrossAD",
             False,
             [
-                ("Base (No Text)", "model", _row_pairs(EMPTY, (e2_base["vus_pr_best"], e2_base["vus_roc_best"]), (0.4955, 0.6922))),
-                ("+ Random Vector (Control)", "model", _row_pairs(EMPTY, (e2_a4["vus_pr_best"], e2_a4["vus_roc_best"]), (0.5408, 0.7112))),
-                ("+ Direct VLM Text (Temporal FiLM)**", "text", _row_pairs(EMPTY, (e2_a2["vus_pr_best"], e2_a2["vus_roc_best"]), (0.5559, 0.7222))),
-                ("Δ (Direct VLM − Base)", "delta", [None] * 6),
+                ("Backbone Only", "model", _row_pairs(EMPTY, (e2_base["vus_pr_best"], e2_base["vus_roc_best"]), (0.4955, 0.6922))),
+                ("+ Random Embeddings", "model", _row_pairs(EMPTY, (e2_a4["vus_pr_best"], e2_a4["vus_roc_best"]), (0.5408, 0.7112))),
+                ("+ VLM Captions — Temporal FiLM**", "text", _row_pairs(EMPTY, (e2_a2["vus_pr_best"], e2_a2["vus_roc_best"]), (0.5559, 0.7222))),
+                ("Δ VLM vs Backbone Only", "delta", [None] * 6),
             ],
         ),
     ]
@@ -974,11 +983,11 @@ def build_main_table(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None:
     cur += 1
     footnotes = [
         "Protocols & Reading Guide:",
-        "1. Scope: ONLY the 2 captioned datasets (SMD & PSM) using the Direct Plot → VLM → CLIP pipeline (all runs seed=42). Uncaptioned datasets and cluster-summary text banks are excluded from this table.",
-        "2. SMD (28m) = macro average over 28 individual SMD machines (eval_stride=1, causal endpoint scoring). SMD (concat) = single concatenated SMD test series (EXP-002 / CrossAD protocol) — NEVER compare directly across these two columns.",
-        "3. * EXP-001 Direct VLM (Temporal FiLM): causal preceding-block lookup (zero leak into current window), compared against Base (No Text), Numeric Stats (Control), and Shuffled VLM Text (Control). On SMD (28m), Direct VLM ≈ Shuffled VLM across STREAM-VAE & ConvTSAE.",
-        "4. ** CrossAD (Colleague, EXP-002 Direct VLM): SMD (concat) loads live from crossad/results/ (Temporal FiLM at best_λ=0.05 gives 0.2351/0.8530; fair λ=0.00 SFA-only = 0.2345/0.8581). PSM shows paper-style VUS-PR/VUS-ROC (Random Vector control explains 75.0% of Direct VLM gain; step-wise 89.0%, and PCA-Error 0.5423 beats all SFA variants).",
-        "5. Green bold = best variant within each backbone block per column. Green/red italic Δ = |Δ| > 0.005 vs Base. Full ablations, acausal current-window diagnostics, |γ_t| Identity Shortcut evidence, and MoE gating are in Sheet 2 (Full_Ablations).",
+        "1. Scope: SMD & PSM with the Direct Plot → VLM → CLIP pipeline, seed=42. Uncaptioned datasets and cluster-summary text banks are excluded from this table.",
+        "2. SMD — 28 Entities = macro average over 28 individual server machines, eval_stride=1, causal endpoint scoring. SMD — Concatenated = single concatenated test series following CrossAD protocol. Do not compare across these two columns directly.",
+        "3. * EXP-001 VLM Captions — Temporal FiLM uses causal preceding-block lookup with zero leak into the current window, benchmarked against Backbone Only, Numeric Stats, and Shuffled VLM Captions. On SMD — 28 Entities, VLM Captions ≈ Shuffled VLM Captions across STREAM-VAE & ConvTSAE.",
+        "4. ** CrossAD loads SMD — Concatenated live from crossad/results/. At best λ=0.05 it reaches 0.2351/0.8530; fair λ=0.00 SFA-only is 0.2345/0.8581. On PSM paper-style scoring, Random Embeddings explain 75.0% of the VLM gain, 89.0% step-wise, and PCA-Error 0.5423 beats all SFA variants.",
+        "5. Green bold = best variant within each backbone block per column. Green/red italic Δ = |Δ| > 0.005 vs Backbone Only. Full ablations, acausal current-window diagnostics, |γ_t| Identity Shortcut evidence, and MoE gating are in Full_Ablations.",
     ]
     for idx, line in enumerate(footnotes):
         ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=8)
@@ -988,7 +997,7 @@ def build_main_table(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None:
         ws.row_dimensions[cur].height = 17 if idx == 0 else (34 if idx in (3, 4) else 26)
         cur += 1
 
-    col_widths_1 = {1: 22, 2: 36, 3: 13, 4: 13, 5: 13, 6: 13, 7: 13, 8: 13}
+    col_widths_1 = {1: 22, 2: 33, 3: 15, 4: 13, 5: 15, 6: 13, 7: 13, 8: 13}
     for col, w in col_widths_1.items():
         ws.column_dimensions[get_column_letter(col)].width = w
 
