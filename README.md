@@ -29,9 +29,9 @@ Toàn bộ thí nghiệm `EXP-001` (`TS-SFA`) và backbone thứ 5 `CrossAD` (`E
 
 ```text
 exp_001_ts_sfa/
-├── config.yaml                  # Config chính (SMD, ConvTSAE, STREAM-VAE, CrossAD, K=64 bank)
+├── config.yaml                  # Config chính (SMD, ConvTSAE, STREAM-VAE, CrossAD, DIVAD, K=64 bank)
 ├── requirements.txt             # Dependencies chung cho runner & export_excel.py
-├── run.py                       # CLI: --backbone conv|streamvae|crossad (smoke / 0a / 0b / 1)
+├── run.py                       # CLI: --backbone conv|streamvae|crossad|divad (smoke / 0a / 0b / 1)
 ├── run_multidataset.py          # CLI: PSM, MSL, SMAP × (STREAM-VAE, ConvTSAE, MSCAD)
 ├── build_semantic_bank.py       # Offline K=64 cluster digest -> LLM -> CLIP E_bank
 ├── raw_caption_bank.py          # Align raw VLM captions (.jsonl) per SMD machine -> CLIP
@@ -47,6 +47,7 @@ exp_001_ts_sfa/
 │   │   ├── conv_ae.py           # ConvTSAE (Recon & Forecasting H=16) + DLinearForecaster
 │   │   ├── streamvae_sfa.py     # STREAM-VAE + ModifiedSFA (es_mode=val_nll, --sfa-gate-moe)
 │   │   ├── crossad_sfa.py       # CrossAD (win_size=192) + zero-init ModifiedSFA
+│   │   ├── divad_sfa.py         # DIVAD-GM recurrent (win_size=20) + zero-init ModifiedSFA
 │   │   └── mscad_sfa.py         # MSCAD (d_model=256) + zero-init ModifiedSFA
 │   └── utils/
 │       ├── data_smd.py          # Train-only z-score, X_past windowing, PCA-24, numeric stats
@@ -91,10 +92,12 @@ Raw datasets, checkpoints (`*.pth`) và precomputed CLIP banks (`*.pt`) không �
 python -u run.py --backbone conv --stage smoke
 python -u run.py --backbone streamvae --stage smoke
 python -u run.py --backbone crossad --stage smoke
+python -u run.py --backbone divad --stage smoke
 
-# --- 2. SMD 28/28 (ConvTSAE / STREAM-VAE / CrossAD) ---
+# --- 2. SMD 28/28 (ConvTSAE / STREAM-VAE / CrossAD / DIVAD) ---
 python -u run.py --backbone streamvae --stage 0b --machines machine-1-1
 python -u run.py --backbone crossad --stage 0b --machines machine-1-1
+python -u run.py --backbone divad --stage 0b --machines machine-1-1
 python -u run.py --backbone conv --stage 1
 
 # --- 3. Multi-dataset: PSM, MSL, SMAP × (STREAM-VAE, ConvTSAE, MSCAD) ---
@@ -103,6 +106,15 @@ python -u run_multidataset.py --datasets psm,msl,smap
 # --- 4. Xuất bảng tổng hợp Excel (tự đọc live JSON trong results/) ---
 python -u export_excel.py
 ```
+
+### Backbone `divad`
+
+Bản PyTorch của **DIVAD-GM recurrent** (`exathlonbenchmark/divad` @ `47a0893`), dùng đúng cấu hình tác giả chạy trên `ASD` (`scripts/asd/evaluate_all_divads.sh`): cửa sổ `20`, `Conv1D(32) -> GRU(32)`, `latent=16`, prior 8 Gaussian, `beta=5`, `lr=1e-5`, `300` epoch. Toàn bộ nằm ở mục `divad:` trong `config.yaml`.
+
+- **Vị trí nhánh text:** `[z_y, z_d]` lặp lại theo thời gian `-> ModifiedSFA -> Decoder` (zero-init, step 0 trùng `A0`).
+- **Điểm số:** `endpoint_nll` (mặc định, cùng loại với `STREAM-VAE`), `endpoint_mse`, `win_mean_end`, `win_mean_center`, và 2 điểm gốc của DIVAD là `prior_nll`, `agg_post_nll`. Đổi điểm chính bằng `divad.primary_score`. Hai điểm gốc chỉ đọc `z_y` từ encoder nên text chỉ ảnh hưởng chúng qua lúc train, không qua lúc test.
+- **Domain:** tác giả coi mỗi file là một domain. `run.py` train riêng từng máy nên chỉ có 1 domain, `d_loss` luôn bằng `0`: phần domain-invariant của DIVAD không hoạt động trong protocol này.
+- **Bank:** cửa sổ `20` khác `100`, nên `A1a`/`A2` tạo bank riêng `*_k64_w20.pt` (cần gọi LLM lại) trừ khi truyền `--shared-bank`.
 
 ## Kết quả thực nghiệm (Results Log)
 

@@ -30,6 +30,7 @@ import torch.nn.functional as F
 import yaml
 from sklearn.cluster import MiniBatchKMeans
 from sklearn.decomposition import PCA
+from sklearn.mixture import GaussianMixture
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -39,6 +40,7 @@ from build_semantic_bank import build_bank, compute_dist_scale, make_random_orth
 from raw_caption_bank import lookup_raw_caption_embs
 from src.backbones.conv_ae import ConvTSAE, DLinearForecaster, persistence_forecast
 from src.backbones.crossad_sfa import CrossADSFA
+from src.backbones.divad_sfa import DivadSFA, clip_grad_per_param_
 from src.backbones.streamvae_sfa import StreamVAESFA, streamvae_loss, update_controlvae_beta
 from src.sfa.clip_text_encoder import CLIPTextEncoder
 from src.sfa.fusion import AdaptiveFusion
@@ -1287,6 +1289,342 @@ def run_smoke_crossad(cfg: dict[str, Any], log: Any) -> None:
     log("=== CROSSAD STAGE SMOKE PASSED ===")
 
 
+def _train_and_eval_divad(
+    arm_name: str,
+    train_np: np.ndarray,
+    test_np: np.ndarray,
+    test_label: np.ndarray,
+    cfg: dict[str, Any],
+    device: torch.device,
+    seed: int,
+    router: SemanticBankGuidance | None = None,
+    extractor: WindowFeatureExtractor | None = None,
+    raw_caption_entry: dict[str, Any] | None = None,
+    raw_caption_mode: str | None = None,
+    sfa_mode: str | None = None,
+    epochs_override: int | None = None,
+    train_stride_override: int | None = None,
+    batch_size_override: int | None = None,
+    log_fn: Any = None,
+) -> dict[str, Any]:
+    """Train & evaluate DIVAD + plug-in ModifiedSFA (fp32 + TF32; reconstruction and latent score views)."""
+    set_seed(seed)
+    t0 = time.perf_counter()
+
+    dv_cfg = cfg["divad"]
+    cond_source = str(cfg["data"].get("cond_source", "past"))
+    win_size = int(dv_cfg["win_size"])
+    tr_stride = int(train_stride_override if train_stride_override is not None else dv_cfg["train_stride"])
+    val_ratio = float(cfg["data"]["val_ratio"])
+    epochs = int(epochs_override if epochs_override is not None else dv_cfg["epochs"])
+    batch_size = int(batch_size_override if batch_size_override is not None else dv_cfg["batch_size"])
+    eval_batch_size = int(dv_cfg["eval_batch_size"])
+    beta = float(dv_cfg["beta"])
+    d_weight = float(dv_cfg["d_classifier_weight"])
+    grad_clip = float(dv_cfg["grad_clip"])
+    patience = int(dv_cfg["patience"])
+    primary_score = str(dv_cfg["primary_score"])
+    max_buffer = int(cfg["training"]["max_buffer"])
+    n_channels = train_np.shape[1]
+
+    all_in, all_cond = make_recon_indices(
+        len(train_np), win_size, stride=tr_stride, require_past=(cond_source == "past"), cond_source=cond_source
+    )
+    te_in, te_cond = make_recon_indices(
+        len(test_np), win_size, stride=1, require_past=False, cond_source=cond_source
+    )
+    n_tr, _ = _split_train_val_len(len(all_in), val_ratio)
+    tr_in, va_in = all_in[:n_tr], all_in[n_tr:]
+    tr_cond, va_cond = all_cond[:n_tr], all_cond[n_tr:]
+
+    tr_feats_t = va_feats_t = te_feats_t = None
+    tr_raw_t = va_raw_t = te_raw_t = None
+    use_raw = raw_caption_entry is not None and raw_caption_mode is not None
+    if use_raw:
+        assert raw_caption_entry is not None and raw_caption_mode is not None
+        tr_raw_t = lookup_raw_caption_embs(raw_caption_entry, "train", tr_in, win_size, raw_caption_mode).to(device)
+        va_raw_t = lookup_raw_caption_embs(raw_caption_entry, "train", va_in, win_size, raw_caption_mode).to(device)
+        te_raw_t = lookup_raw_caption_embs(raw_caption_entry, "test", te_in, win_size, raw_caption_mode).to(device)
+    elif router is not None and extractor is not None:
+        tr_feats_t = torch.from_numpy(extractor.transform(gather_windows_np(train_np, tr_cond, win_size))).to(device)
+        va_feats_t = torch.from_numpy(extractor.transform(gather_windows_np(train_np, va_cond, win_size))).to(device)
+        te_feats_t = torch.from_numpy(extractor.transform(gather_windows_np(test_np, te_cond, win_size))).to(device)
+        router = router.to(device).eval()
+
+    train_s = torch.from_numpy(train_np).to(device)
+    test_s = torch.from_numpy(test_np).to(device)
+    tr_in_t, va_in_t, te_in_t = torch.from_numpy(tr_in).to(device), torch.from_numpy(va_in).to(device), torch.from_numpy(te_in).to(device)
+    tr_co_t, va_co_t, te_co_t = torch.from_numpy(tr_cond).to(device), torch.from_numpy(va_cond).to(device), torch.from_numpy(te_cond).to(device)
+    w_offs = torch.arange(win_size, device=device)
+
+    use_sfa = arm_name in {"A1a", "A1b", "A2", "A3", "A3shuf", "A3curr"}
+    cond_dim: int | None = None
+    if use_sfa:
+        if arm_name == "A1b":
+            cond_dim = 4 * n_channels + 2
+        elif use_raw:
+            assert tr_raw_t is not None
+            cond_dim = int(tr_raw_t.shape[1])
+        else:
+            assert router is not None
+            cond_dim = router.text_dim
+
+    # The authors use one domain per source file; each run here trains on a single machine, hence one domain.
+    model = DivadSFA(
+        feats=n_channels,
+        win_size=win_size,
+        n_domains=1,
+        latent_dim=int(dv_cfg["latent_dim"]),
+        hidden_dim=int(dv_cfg["hidden_dim"]),
+        conv_channels=int(dv_cfg["conv_channels"]),
+        kernel_size=int(dv_cfg["kernel_size"]),
+        prior_components=int(dv_cfg["prior_components"]),
+        prior_softplus_scale=float(dv_cfg["prior_softplus_scale"]),
+        softplus_shift=float(dv_cfg["softplus_shift"]),
+        cond_dim=cond_dim,
+        sfa_hidden=int(cfg["model"]["sfa_hidden"]),
+        sfa_mode=sfa_mode or str(cfg["model"]["sfa_mode"]),
+        zero_init_sfa=bool(cfg["model"]["zero_init_sfa"]),
+        normalize_cond=bool(cfg["model"]["normalize_cond"]),
+    ).to(device)
+    params = list(model.parameters())
+    opt = torch.optim.AdamW(params, lr=float(dv_cfg["lr"]), weight_decay=float(dv_cfg["weight_decay"]), eps=1e-7)
+    set_seed(seed)  # same posterior noise for every arm, whether or not SFA layers were initialized
+
+    def get_batch(series: torch.Tensor, in_idx: torch.Tensor, co_idx: torch.Tensor, feats_all: torch.Tensor | None, raw_all: torch.Tensor | None, sel: torch.Tensor):
+        si = in_idx[sel]
+        x_in = series[si.unsqueeze(1) + w_offs.unsqueeze(0)]
+        cond = None
+        ent = None
+        if use_sfa:
+            if arm_name == "A1b":
+                sc = co_idx[sel]
+                x_co = x_in if cond_source == "curr" else series[sc.unsqueeze(1) + w_offs.unsqueeze(0)]
+                cond = compute_numeric_stats_batch(x_co)
+            elif raw_all is not None:
+                cond = raw_all[sel]
+            else:
+                assert router is not None and feats_all is not None
+                cond, ent, _ = router(feats_all[sel])
+        return x_in, cond, ent
+
+    best_score = float("inf")
+    best_state = copy.deepcopy(model.state_dict())
+    best_epoch = 0
+    bad_epochs = 0
+    last_diag: dict[str, float] = {}
+    last_train_loss = float("nan")
+    gen = torch.Generator(device=device)
+    gen.manual_seed(seed)
+
+    for ep in range(1, epochs + 1):
+        model.train()
+        perm = torch.randperm(len(tr_in_t), generator=gen, device=device)
+        tr_loss_sum = torch.zeros(1, device=device)
+        n_batches = 0
+
+        for start in range(0, len(perm), batch_size):
+            sel = perm[start : start + batch_size]
+            x_in, cond, _ = get_batch(train_s, tr_in_t, tr_co_t, tr_feats_t, tr_raw_t, sel)
+            domain = torch.zeros(len(sel), dtype=torch.long, device=device)
+            opt.zero_grad(set_to_none=True)
+            loss = model.loss(model(x_in, cond=cond), x_in, domain, beta, d_weight)["total"]
+            loss.backward()
+            clip_grad_per_param_(params, grad_clip)
+            opt.step()
+            tr_loss_sum += loss.detach()
+            n_batches += 1
+
+        last_train_loss = float((tr_loss_sum / max(n_batches, 1)).item())
+
+        model.eval()
+        va_sums: dict[str, torch.Tensor] = {}
+        va_n = 0
+        diag_accum: dict[str, list[float]] = {}
+        ent_vals: list[float] = []
+        # The validation loss samples the posterior like the authors do, with the same noise at every epoch.
+        with torch.inference_mode(), torch.random.fork_rng(devices=[device] if device.type == "cuda" else []):
+            torch.manual_seed(seed)
+            for start in range(0, len(va_in_t), eval_batch_size):
+                sel = torch.arange(start, min(start + eval_batch_size, len(va_in_t)), device=device)
+                x_in, cond, ent = get_batch(train_s, va_in_t, va_co_t, va_feats_t, va_raw_t, sel)
+                domain = torch.zeros(len(sel), dtype=torch.long, device=device)
+                out = model(x_in, cond=cond, return_diag=(start == 0 and use_sfa))
+                for k, v in model.loss(out, x_in, domain, beta, d_weight).items():
+                    va_sums[k] = va_sums.get(k, 0.0) + v * len(sel)
+                if out["diag"] is not None:
+                    for k, v in out["diag"].items():
+                        diag_accum.setdefault(k, []).append(float(v.item()))
+                if ent is not None:
+                    ent_vals.append(float(ent.mean().item()))
+                va_n += len(sel)
+
+        va_means = {k: float((v / max(va_n, 1)).item()) for k, v in va_sums.items()}
+        val_loss = va_means["total"]
+        if not math.isfinite(val_loss):
+            raise RuntimeError(f"[{arm_name}/divad] Non-finite val_loss at epoch {ep}.")
+
+        if val_loss < best_score - 1e-6:
+            best_score = val_loss
+            best_epoch = ep
+            best_state = copy.deepcopy(model.state_dict())
+            bad_epochs = 0
+            last_diag = {k: float(np.mean(v)) for k, v in diag_accum.items()}
+            if ent_vals:
+                last_diag["norm_entropy"] = float(np.mean(ent_vals))
+            last_diag.update({f"val_{k}": va_means[k] for k in ("nll", "zy_kl", "zd_kl", "d_loss")})
+        else:
+            bad_epochs += 1
+            if bad_epochs >= patience:
+                break
+
+    model.load_state_dict(best_state)
+    model.eval()
+
+    # Aggregated posterior of z_y on normal (train + val) windows, for the agg_post score.
+    with torch.inference_mode():
+        zy_normal = torch.cat([
+            model.qzy_x(train_s[idx.unsqueeze(1) + w_offs.unsqueeze(0)]).mean
+            for idx in torch.cat([tr_in_t, va_in_t]).split(eval_batch_size)
+        ]).cpu().numpy()
+    agg_post = GaussianMixture(n_components=int(dv_cfg["agg_post_components"]), random_state=0).fit(zy_normal)
+
+    ep_nll_chunks, ep_mse_chunks, wm_nll_chunks, prior_chunks, agg_chunks, te_ent_vals = [], [], [], [], [], []
+    with torch.inference_mode():
+        for start in range(0, len(te_in_t), eval_batch_size):
+            sel = torch.arange(start, min(start + eval_batch_size, len(te_in_t)), device=device)
+            x_in, cond, ent = get_batch(test_s, te_in_t, te_co_t, te_feats_t, te_raw_t, sel)
+            out = model(x_in, cond=cond, sample=False)
+            nll_pt = -out["px"].log_prob(x_in).mean(dim=-1)       # (B, W)
+            mse_pt = (out["px"].mean - x_in).pow(2).mean(dim=-1)  # (B, W)
+            zy_mean = out["qzy"].mean
+            ep_nll_chunks.append(nll_pt[:, -1].cpu().numpy())
+            ep_mse_chunks.append(mse_pt[:, -1].cpu().numpy())
+            wm_nll_chunks.append(nll_pt.mean(dim=-1).cpu().numpy())
+            prior_chunks.append(-model.pzy.log_prob(zy_mean).cpu().numpy())
+            agg_chunks.append(-agg_post.score_samples(zy_mean.cpu().numpy()))
+            if ent is not None:
+                te_ent_vals.append(float(ent.mean().item()))
+
+    wm_nll_arr = np.concatenate(wm_nll_chunks, axis=0)
+
+    def to_end(chunks: list[np.ndarray]) -> np.ndarray:
+        return align_recon_scores(np.concatenate(chunks, axis=0), wm_nll_arr, len(test_np), win_size)[0]
+
+    views = {
+        "endpoint_nll": to_end(ep_nll_chunks),
+        "endpoint_mse": to_end(ep_mse_chunks),
+        "win_mean_end": to_end(wm_nll_chunks),
+        "win_mean_center": _align_center_pad(wm_nll_arr, win_size, len(test_np)),
+        "prior_nll": to_end(prior_chunks),
+        "agg_post_nll": to_end(agg_chunks),
+    }
+    if primary_score not in views:
+        raise ValueError(f"divad.primary_score must be one of {sorted(views)}, got '{primary_score}'.")
+    m_views = {name: evaluate_all(test_label, s, max_buffer=max_buffer) for name, s in views.items()}
+
+    if te_ent_vals:
+        last_diag["test_norm_entropy"] = float(np.mean(te_ent_vals))
+    if use_raw and tr_raw_t is not None and te_raw_t is not None:
+        last_diag["raw_nonzero_tr"] = float((tr_raw_t.abs().sum(dim=-1) > 0).float().mean().item())
+        last_diag["raw_nonzero_te"] = float((te_raw_t.abs().sum(dim=-1) > 0).float().mean().item())
+    elapsed = time.perf_counter() - t0
+    if log_fn is not None:
+        disp_name = f"{arm_name}_{sfa_mode}" if (use_sfa and sfa_mode is not None) else arm_name
+        diag_str = " | " + ", ".join(f"{k}={v:.4f}" for k, v in last_diag.items())
+        log_fn(
+            f"  [{disp_name:15s}] ep_nll={m_views['endpoint_nll']['VUS-PR']:.4f} (ep_mse={m_views['endpoint_mse']['VUS-PR']:.4f}, "
+            f"wm_end={m_views['win_mean_end']['VUS-PR']:.4f}, prior={m_views['prior_nll']['VUS-PR']:.4f}, "
+            f"agg_post={m_views['agg_post_nll']['VUS-PR']:.4f}) primary={primary_score} "
+            f"AUPRC={m_views[primary_score]['AUPRC']:.4f} best_ep={best_epoch}/{epochs} val={best_score:.4f} ({elapsed:.1f}s){diag_str}"
+        )
+
+    return {
+        "arm": arm_name,
+        "backbone": "divad",
+        "win_size": win_size,
+        "primary_score": primary_score,
+        "metrics": m_views[primary_score],
+        "metrics_secondary": m_views["win_mean_end"],
+        "metrics_by_view": m_views,
+        "train_loss_last": last_train_loss,
+        "best_val_score": best_score,
+        "best_epoch": best_epoch,
+        "diag": last_diag,
+        "elapsed_sec": round(elapsed, 2),
+        "n_params": int(sum(p.numel() for p in params)),
+    }
+
+
+def run_smoke_divad(cfg: dict[str, Any], log: Any) -> None:
+    win_size = int(cfg["divad"]["win_size"])
+    log(f"=== STAGE SMOKE (DIVAD + ModifiedSFA, win_size={win_size}, cond_source='past') ===")
+    seed = int(cfg["seed"])
+    set_seed(seed)
+    smd_root = _resolve_smd_root(cfg)
+    if (smd_root / "train" / "machine-1-1.txt").is_file():
+        tr, te, lb = load_smd_machine(smd_root, "machine-1-1")
+        tr_s, te_s, lb_s = tr[:1400], te[:900], lb[:900].copy()
+        if lb_s.sum() == 0:
+            lb_s[450:490] = 1
+            te_s[450:490] += 5.0
+    else:
+        log("  [INFO] SMD machine-1-1 not found locally; using deterministic synthetic 38-ch series for smoke test.")
+        rng = np.random.default_rng(seed)
+        t_tr = np.linspace(0, 40 * math.pi, 1400, dtype=np.float32)[:, None]
+        t_te = np.linspace(0, 26 * math.pi, 900, dtype=np.float32)[:, None]
+        phase = rng.uniform(0, 2 * math.pi, size=(1, 38)).astype(np.float32)
+        tr_s = (np.sin(t_tr + phase) + 0.1 * rng.standard_normal((1400, 38))).astype(np.float32)
+        te_s = (np.sin(t_te + phase) + 0.1 * rng.standard_normal((900, 38))).astype(np.float32)
+        lb_s = np.zeros(900, dtype=np.int64)
+        lb_s[450:490] = 1
+        te_s[450:490] += 5.0
+
+    # 1. Exact zero-init parity check (A2 vs A0 sharing weights)
+    d = tr_s.shape[1]
+    m0 = DivadSFA(d, win_size=win_size, cond_dim=None).eval()
+    m2 = DivadSFA(d, win_size=win_size, cond_dim=512, sfa_hidden=32, zero_init_sfa=True).eval()
+    m2.load_state_dict(m0.state_dict(), strict=False)
+    with torch.no_grad():
+        xd = torch.randn(4, win_size, d)
+        p0 = m0(xd, sample=False)["px"]
+        p2 = m2(xd, cond=torch.randn(4, 512), sample=False)["px"]
+        diff = max((p2.mean - p0.mean).abs().max().item(), (p2.stddev - p0.stddev).abs().max().item())
+    assert diff < 1e-6, f"DivadSFA zero-init parity FAILED: {diff}"
+    log(f"  [PASS] DivadSFA zero-init parity max|A2 - A0| = {diff:.2e}")
+
+    # 2. 2-epoch smoke across A0, A1a, A1b, A2
+    smoke_cfg = copy.deepcopy(cfg)
+    smoke_cfg["data"].update({"task": "reconstruction", "cond_source": "past"})
+    smoke_cfg["model"].update({"sfa_hidden": 32})
+    smoke_cfg["divad"].update({"lr": 1.0e-3})
+    tr_curr, _ = make_recon_indices(len(tr_s), win_size, stride=8, require_past=True, cond_source="past")
+    ext = WindowFeatureExtractor(pca_dim=12, seed=42)
+    feats = ext.fit_transform(gather_windows_np(tr_s, tr_curr, win_size))
+    km = MiniBatchKMeans(n_clusters=8, random_state=42, n_init=2).fit(feats)
+    centroids = torch.from_numpy(km.cluster_centers_.astype(np.float32))
+    dist_scale = compute_dist_scale(feats, km.cluster_centers_.astype(np.float32), seed=42)
+    e_bank = CLIPTextEncoder(normalize=True, mock=True, text_dim=512)([f"dv smoke regime {i}" for i in range(8)])
+    e_rand = make_random_orthogonal_bank(8, 512, seed=42)
+    r_real = SemanticBankGuidance(centroids, e_bank, tau=0.5, dist_scale=dist_scale)
+    r_rand = SemanticBankGuidance(centroids, e_rand, tau=0.5, dist_scale=dist_scale)
+
+    dev = torch.device("cpu")
+    for arm, rtr, ex in [("A0", None, None), ("A1a", r_rand, ext), ("A1b", None, None), ("A2", r_real, ext)]:
+        res = _train_and_eval_divad(
+            arm, tr_s, te_s, lb_s, smoke_cfg, dev, 42, router=rtr, extractor=ex,
+            epochs_override=2, train_stride_override=4, batch_size_override=64, log_fn=log,
+        )
+        assert math.isfinite(res["train_loss_last"])
+        assert all(math.isfinite(v["VUS-PR"]) for v in res["metrics_by_view"].values())
+        if arm == "A2":
+            ne = res["diag"].get("norm_entropy", -1.0)
+            assert 0.1 < ne < 0.95, f"DivadSFA norm_entropy out of (0.1, 0.95): {ne:.4f}"
+            assert res["diag"]["beta_c_abs"] > 0, "DivadSFA text branch did not train."
+            log(f"  [PASS] A2 DivadSFA norm_entropy = {ne:.4f} (dist_scale={dist_scale:.4f})")
+    log("=== DIVAD STAGE SMOKE PASSED ===")
+
+
 def _verdict_stage0b(rows: list[dict[str, Any]]) -> dict[str, Any]:
     by_arm: dict[str, list[float]] = {}
     diags_a2: list[dict[str, float]] = []
@@ -1335,7 +1673,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="EXP-001 TS-SFA runner")
     parser.add_argument("--config", default=str(HERE / "config.yaml"))
     parser.add_argument("--stage", required=True, choices=["smoke", "0a", "0b", "1"])
-    parser.add_argument("--backbone", default="conv", choices=["conv", "streamvae", "crossad"])
+    parser.add_argument("--backbone", default="conv", choices=["conv", "streamvae", "crossad", "divad"])
     parser.add_argument("--es-mode", default=None, choices=["val_nll", "val_loss"])
     parser.add_argument("--sfa-gate-moe", action="store_true")
     parser.add_argument("--task", default=None, choices=["reconstruction", "forecasting"])
@@ -1375,7 +1713,7 @@ def main() -> None:
     if args.sfa_gate_moe:
         cfg["streamvae"]["sfa_gate_moe"] = True
     backbone = args.backbone
-    if backbone in {"streamvae", "crossad"} and task != "reconstruction":
+    if backbone in {"streamvae", "crossad", "divad"} and task != "reconstruction":
         raise ValueError(f"{backbone} backbone currently supports --task reconstruction only.")
 
     log, fh = make_logger(args.log_file)
@@ -1385,12 +1723,14 @@ def main() -> None:
                 run_smoke_streamvae(cfg, log)
             elif backbone == "crossad":
                 run_smoke_crossad(cfg, log)
+            elif backbone == "divad":
+                run_smoke_divad(cfg, log)
             else:
                 run_smoke(cfg, log)
             return
 
         device, use_amp, amp_dtype = get_device_and_amp(bool(cfg["training"].get("use_amp", True)))
-        active_win_size = int(cfg["crossad"]["win_size"]) if backbone == "crossad" else int(cfg["data"]["win_size"])
+        active_win_size = int(cfg[backbone]["win_size"]) if backbone in {"crossad", "divad"} else int(cfg["data"]["win_size"])
         log(f"EXP-001 stage={args.stage} backbone={backbone} task={task} cond={cond_source} win={active_win_size} device={device} amp={use_amp} ({amp_dtype}) seed={cfg['seed']}")
 
         smd_root = _resolve_smd_root(cfg)
@@ -1438,6 +1778,8 @@ def main() -> None:
                     row["A0"] = _train_and_eval_streamvae("A0", tr, te, lb, cfg, device, seed, log_fn=log)
                 elif backbone == "crossad":
                     row["A0"] = _train_and_eval_crossad("A0", tr, te, lb, cfg, device, use_amp, amp_dtype, seed, log_fn=log)
+                elif backbone == "divad":
+                    row["A0"] = _train_and_eval_divad("A0", tr, te, lb, cfg, device, seed, log_fn=log)
                 else:
                     if task == "forecasting":
                         row["DLinear"] = _train_and_eval_model("DLinear", tr, te, lb, cfg, device, use_amp, amp_dtype, seed, is_dlinear=True, log_fn=log)
@@ -1551,6 +1893,8 @@ def main() -> None:
                 runner_fn = lambda name, rtr=None, ex=None, re=None, rm=None, mode=None: _train_and_eval_streamvae(name, tr, te, lb, cfg, device, seed, router=rtr, extractor=ex, raw_caption_entry=re, raw_caption_mode=rm, sfa_mode=mode, log_fn=log)
             elif backbone == "crossad":
                 runner_fn = lambda name, rtr=None, ex=None, re=None, rm=None, mode=None: _train_and_eval_crossad(name, tr, te, lb, cfg, device, use_amp, amp_dtype, seed, router=rtr, extractor=ex, raw_caption_entry=re, raw_caption_mode=rm, sfa_mode=mode, log_fn=log)
+            elif backbone == "divad":
+                runner_fn = lambda name, rtr=None, ex=None, re=None, rm=None, mode=None: _train_and_eval_divad(name, tr, te, lb, cfg, device, seed, router=rtr, extractor=ex, raw_caption_entry=re, raw_caption_mode=rm, sfa_mode=mode, log_fn=log)
             else:
                 runner_fn = lambda name, rtr=None, ex=None, re=None, rm=None, mode=None: _train_and_eval_model(name, tr, te, lb, cfg, device, use_amp, amp_dtype, seed, router=rtr, extractor=ex, raw_caption_entry=re, raw_caption_mode=rm, sfa_mode=mode, log_fn=log)
             for arm_spec in selected_arms:
