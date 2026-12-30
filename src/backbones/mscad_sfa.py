@@ -19,8 +19,8 @@ import torch.nn.functional as F
 
 from src.utils.data_smd import WindowFeatureExtractor, align_recon_scores, gather_windows_np
 from src.sfa.fusion import AdaptiveFusion
-from src.utils.metrics import evaluate_all
-from src.sfa.modified_sfa import ModifiedSFA
+from src.utils.metrics import channel_error_scale, evaluate_all, log_channel_scores, resolve_score_mode
+from src.sfa.modified_sfa import ModifiedSFA, apply_output_sfa, build_output_sfa, split_sfa_mode
 from raw_caption_bank import lookup_raw_caption_embs
 from src.sfa.text_guidance import SemanticBankGuidance
 
@@ -72,7 +72,10 @@ class ScaleBranch(nn.Module):
         return encoded, original
 
     def decode(self, encoded: torch.Tensor, original: torch.Tensor) -> torch.Tensor:
-        reconstructed = self.decoder(encoded)
+        return self.error(self.decoder(encoded), original)
+
+    @staticmethod
+    def error(reconstructed: torch.Tensor, original: torch.Tensor) -> torch.Tensor:
         return F.mse_loss(reconstructed.float(), original.float(), reduction="none").mean(dim=-1).mean(dim=-1)
 
 
@@ -125,6 +128,7 @@ class MSCADSFA(nn.Module):
         self.patch_sizes = tuple(int(p) for p in patch_sizes)
         self.d_model = int(d_model)
         self.cond_dim = cond_dim
+        self.sfa_post, sfa_mode = split_sfa_mode(sfa_mode)
         self.branches = nn.ModuleList([
             ScaleBranch(patch, d_model, n_heads, n_layers_per_scale, dropout)
             for patch in self.patch_sizes
@@ -133,7 +137,7 @@ class MSCADSFA(nn.Module):
             CrossScaleBridge(d_model, n_heads, dropout)
             for _ in range(bridge_depth if len(self.patch_sizes) > 1 else 0)
         ])
-        if cond_dim is not None:
+        if cond_dim is not None and not self.sfa_post:
             self.sfas = nn.ModuleList([
                 ModifiedSFA(
                     feat_channels=d_model,
@@ -150,6 +154,16 @@ class MSCADSFA(nn.Module):
             ])
         else:
             self.sfas = None
+        # Text on each scale's reconstructed patches instead of the latent (sfa_mode='post...').
+        self.out_sfas: nn.ModuleList | None = None
+        if cond_dim is not None and self.sfa_post:
+            self.out_sfas = nn.ModuleList([
+                build_output_sfa(
+                    patch, (self.win_size - patch) // (patch // 2) + 1,
+                    cond_dim, sfa_hidden, sfa_mode, zero_init_sfa, normalize_cond,
+                )
+                for patch in self.patch_sizes
+            ])
 
     def forward(self, x: torch.Tensor, cond: torch.Tensor | None = None, return_diag: bool = False):
         encoded_original = [branch.encode(x) for branch in self.branches]
@@ -170,10 +184,19 @@ class MSCADSFA(nn.Module):
                 new_encoded.append(mod.transpose(1, 2))
             encoded = new_encoded
 
-        scale_errors = torch.stack(
-            [branch.decode(tokens, original) for branch, tokens, (_, original) in zip(self.branches, encoded, encoded_original)],
-            dim=-1,
-        )
+        if self.out_sfas is not None and cond is not None:
+            errors = []
+            for branch, sfa, tokens, (_, original) in zip(self.branches, self.out_sfas, encoded, encoded_original):
+                recon, dg = apply_output_sfa(sfa, branch.decoder(tokens), cond, return_diag)
+                errors.append(branch.error(recon, original))
+                if dg is not None:
+                    diag_items.append(dg)
+        else:
+            errors = [
+                branch.decode(tokens, original)
+                for branch, tokens, (_, original) in zip(self.branches, encoded, encoded_original)
+            ]
+        scale_errors = torch.stack(errors, dim=-1)
         win_scores = scale_errors.mean(dim=-1)
         if return_diag:
             diag = (
@@ -228,6 +251,7 @@ def train_and_eval_mscad(
     extractor: WindowFeatureExtractor | None = None,
     raw_caption_entry: dict[str, Any] | None = None,
     raw_caption_mode: str | None = None,
+    score_mode: str = "mean",
     log_fn: Any = None,
 ) -> dict[str, Any]:
     """GPU-resident channel-independent MSCAD (+ ModifiedSFA) train & eval loop (bf16 AMP on A100)."""
@@ -362,6 +386,7 @@ def train_and_eval_mscad(
 
     # Score test windows (average across all channels for each window start)
     win_scores = np.zeros(n_te_win, dtype=np.float32)
+    win_ch_scores = np.zeros((n_te_win, n_ch), dtype=np.float32)
     win_per_batch = max(1, eval_batch_size // n_ch)
     ch_offs = torch.arange(n_ch, device=device)
     with torch.inference_mode():
@@ -375,7 +400,27 @@ def train_and_eval_mscad(
             cw = te_cond_all[w0:w1].unsqueeze(1).expand(bw, n_ch, -1).reshape(bw * n_ch, -1) if te_cond_all is not None else None
             with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
                 _, sc = model(xw, cond=cw, return_diag=False)
-            win_scores[w0:w1] = sc.float().view(bw, n_ch).mean(dim=1).cpu().numpy()
+            sc_ch = sc.float().view(bw, n_ch)
+            win_scores[w0:w1] = sc_ch.mean(dim=1).cpu().numpy()
+            win_ch_scores[w0:w1] = sc_ch.cpu().numpy()
+
+    # Normal score level of each channel, from the held-out (window, channel) validation pairs
+    va_ch_sum = torch.zeros(n_ch, device=device)
+    va_ch_cnt = torch.zeros(n_ch, device=device)
+    with torch.inference_mode():
+        for start in range(0, len(va_ids), eval_batch_size):
+            sel = va_ids[start : start + eval_batch_size]
+            ch_idx = sel // n_tr_win
+            win_idx = sel % n_tr_win
+            t_idx = tr_ws_t[win_idx].unsqueeze(1) + w_offs.unsqueeze(0)
+            xb = train_s[t_idx, ch_idx.unsqueeze(1)].unsqueeze(-1)
+            cb = tr_cond_all[win_idx] if tr_cond_all is not None else None
+            with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
+                _, sc = model(xb, cond=cb, return_diag=False)
+            va_ch_sum.index_add_(0, ch_idx, sc.float())
+            va_ch_cnt.index_add_(0, ch_idx, torch.ones_like(sc, dtype=torch.float32))
+    ch_mean = torch.where(va_ch_cnt > 0, va_ch_sum / va_ch_cnt.clamp_min(1.0), va_ch_sum.sum() / va_ch_cnt.sum())
+    win_log = log_channel_scores(win_ch_scores, channel_error_scale(ch_mean.cpu().numpy()[None]))
 
     # Map strided window scores to full-length test series (both causal end-align and acausal center-align)
     full_len = len(test_np)
@@ -403,22 +448,27 @@ def train_and_eval_mscad(
     avg_arr[valid_c] = (sum_c[valid_c] / cnt_c[valid_c]).astype(np.float32)
     ctr_arr = _align_center_pad(np.interp(np.arange(len(test_np) - win_size + 1), te_win_starts, win_scores).astype(np.float32), win_size, full_len)
 
+    log_arr = np.interp(idxs, te_win_starts + win_size - 1, win_log).astype(np.float32)
+    m_log = evaluate_all(test_label, log_arr, max_buffer=max_buffer)
     m_ep = evaluate_all(test_label, ep_arr, max_buffer=max_buffer)
     m_avg = evaluate_all(test_label, avg_arr, max_buffer=max_buffer)
     m_ctr = evaluate_all(test_label, ctr_arr, max_buffer=max_buffer)
+    m_primary = m_log if resolve_score_mode(score_mode) == "log" else m_ep
     elapsed = time.perf_counter() - t0
     if log_fn is not None:
         dg_str = (" | " + ", ".join(f"{k}={v:.4f}" for k, v in last_diag.items())) if last_diag else ""
         log_fn(
-            f"  [MSCAD/{arm_name:15s}] end_VUS-PR={m_ep['VUS-PR']:.4f} (avg={m_avg['VUS-PR']:.4f}, ctr={m_ctr['VUS-PR']:.4f}) "
-            f"AUPRC={m_ep['AUPRC']:.4f} best_ep={best_epoch}/{epochs} ({elapsed:.1f}s){dg_str}"
+            f"  [MSCAD/{arm_name:15s}] log={m_log['VUS-PR']:.4f} end_VUS-PR={m_ep['VUS-PR']:.4f} (avg={m_avg['VUS-PR']:.4f}, ctr={m_ctr['VUS-PR']:.4f}) "
+            f"AUPRC={m_primary['AUPRC']:.4f} best_ep={best_epoch}/{epochs} ({elapsed:.1f}s){dg_str}"
         )
 
     return {
         "arm": arm_name,
         "backbone": "mscad",
-        "metrics": m_ep,
+        "score_mode": score_mode,
+        "metrics": m_primary,
         "metrics_by_view": {
+            "win_end_log": m_log,
             "win_end": m_ep,
             "win_overlap_avg": m_avg,
             "win_center": m_ctr,

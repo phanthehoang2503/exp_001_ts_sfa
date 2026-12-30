@@ -156,6 +156,23 @@ def compute_vus_roc(y_true: np.ndarray, scores: np.ndarray, max_buffer: int = 10
     return float(np.mean(roc_aucs))
 
 
+def log_channel_scores(err: np.ndarray, channel_scale: np.ndarray) -> np.ndarray:
+    """Anomaly score s[t] = mean_d ln(1 + err[t, d] / channel_scale[d]) for per-channel errors [T, D]."""
+    return np.log1p(np.asarray(err, dtype=np.float64) / channel_scale).mean(axis=-1).astype(np.float32)
+
+
+def channel_error_scale(val_err: np.ndarray, eps: float = 1e-3) -> np.ndarray:
+    """Normal error level of each channel: mean validation error [N, D] -> [D]. Uses no test data and no labels."""
+    return np.asarray(val_err, dtype=np.float64).mean(axis=0) + eps
+
+
+def resolve_score_mode(value: str) -> str:
+    """'log' (primary score = log_channel_scores) or 'mean' (primary score = plain channel average)."""
+    if value not in {"log", "mean"}:
+        raise ValueError(f"score_mode must be 'log' or 'mean', got {value!r}.")
+    return value
+
+
 def evaluate_all(y_true: np.ndarray, scores: np.ndarray, max_buffer: int = 10) -> dict[str, float]:
     """Compute threshold-independent metrics + Best-F1 (no PA) + diagnostic PA-F1-best."""
     y_arr, s_arr = _prepare_inputs(y_true, scores)

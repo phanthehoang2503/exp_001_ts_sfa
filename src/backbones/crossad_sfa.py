@@ -16,7 +16,7 @@ import torch.nn.functional as F
 from torch import Tensor, nn
 
 from src.sfa.fusion import AdaptiveFusion
-from src.sfa.modified_sfa import ModifiedSFA
+from src.sfa.modified_sfa import ModifiedSFA, apply_output_sfa, build_output_sfa, split_sfa_mode
 
 
 class Transpose(nn.Module):
@@ -455,9 +455,11 @@ class CrossADSFA(nn.Module):
         sfa_mode: str = "adaptive",
         zero_init_sfa: bool = True,
         normalize_cond: bool = True,
+        n_feats: int | None = None,
     ) -> None:
         super().__init__()
         self.name = "CrossADSFA"
+        self.sfa_post, sfa_mode = split_sfa_mode(sfa_mode)
         self.win_size = int(win_size)
         self.d_model = int(d_model)
         self.n_scales = len(ms_kernels)
@@ -497,7 +499,7 @@ class CrossADSFA(nn.Module):
 
         # Plug-in ModifiedSFA right after encoder (before ContextNet and Decoder)
         self.sfa: ModifiedSFA | None = None
-        if cond_dim is not None:
+        if cond_dim is not None and not self.sfa_post:
             fusion = AdaptiveFusion(d_model, spatial_dims=1) if sfa_mode == "adaptive" else None
             self.sfa = ModifiedSFA(
                 feat_channels=d_model,
@@ -567,6 +569,15 @@ class CrossADSFA(nn.Module):
             ),
         )
 
+        # Text on the multi-scale decoder output instead of the latent (sfa_mode='post...').
+        self.out_sfa: ModifiedSFA | None = None
+        if cond_dim is not None and self.sfa_post:
+            if n_feats is None:
+                raise ValueError("n_feats is required when sfa_mode starts with 'post'.")
+            self.out_sfa = build_output_sfa(
+                n_feats, int(sum(self.ms_t_lens[1:])), cond_dim, sfa_hidden, sfa_mode, zero_init_sfa, normalize_cond
+            )
+
     def _forward(
         self,
         x_enc: Tensor,
@@ -626,6 +637,8 @@ class CrossADSFA(nn.Module):
         for i in range(len(ms_x_dec_split)):
             ms_x_dec_split[i] = ms_x_dec_split[i][:, : self.ms_t_lens[i + 1]]
         ms_x_dec = self.ms_utils.concat_sampling_list(ms_x_dec_split)  # [B, ms_t, D]
+        if self.out_sfa is not None:
+            ms_x_dec, diag = apply_output_sfa(self.out_sfa, ms_x_dec, cond, return_diag)
 
         return ms_gt, ms_x_dec, query_latent_distances, diag
 

@@ -9,6 +9,21 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
+from src.sfa.fusion import AdaptiveFusion
+
+
+def split_sfa_mode(sfa_mode: str) -> tuple[bool, str]:
+    """Split the injection point from the fusion mode.
+
+    'temporal' -> (False, 'temporal'): text modulates the latent, before the decoder.
+    'post' -> (True, 'adaptive'), 'post-temporal' -> (True, 'temporal'): text modulates the decoder output.
+    """
+    if sfa_mode == "post":
+        return True, "adaptive"
+    if sfa_mode.startswith("post-"):
+        return True, sfa_mode[len("post-"):]
+    return False, sfa_mode
+
 
 class ModifiedSFA(nn.Module):
     """Channel and spatial/temporal semantic feature adjustment.
@@ -196,3 +211,41 @@ class ModifiedSFA(nn.Module):
             }
 
         return fused + fmap if self.residual else fused
+
+
+def build_output_sfa(
+    out_channels: int,
+    out_len: int,
+    text_dim: int,
+    hidden: int,
+    fusion_mode: str,
+    zero_init: bool = True,
+    normalize_text: bool = True,
+) -> ModifiedSFA:
+    """ModifiedSFA for a decoder output [B, out_channels, out_len].
+
+    Build it after every other layer, so that each arm starts from the same base weights for a given seed.
+    """
+    return ModifiedSFA(
+        feat_channels=out_channels,
+        height=1,
+        width=out_len,
+        text_dim=text_dim,
+        hidden=hidden,
+        residual=True,
+        fusion=AdaptiveFusion(out_channels, spatial_dims=1) if fusion_mode == "adaptive" else None,
+        normalize_text=normalize_text,
+        zero_init=zero_init,
+        sfa_mode=fusion_mode,
+    )
+
+
+def apply_output_sfa(
+    sfa: ModifiedSFA, recon: Tensor, cond: Optional[Tensor], return_diag: bool = False
+) -> tuple[Tensor, Optional[dict[str, Tensor]]]:
+    """Modulate a decoder output given as [B, length, channels]; returns (same shape, diag)."""
+    if cond is None:
+        raise ValueError("cond is required when ModifiedSFA is enabled.")
+    sfa.track_diag = return_diag
+    out = sfa(recon.transpose(1, 2), cond).transpose(1, 2)
+    return out, (sfa.last_diag if return_diag else None)

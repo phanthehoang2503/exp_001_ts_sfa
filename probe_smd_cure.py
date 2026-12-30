@@ -47,7 +47,7 @@ from probe_encoders import (
     resolve_smd_entities_dir,
 )
 from src.utils.data_smd import align_recon_scores, gather_windows_np, load_smd_machine
-from src.utils.metrics import _apply_slope_buffer, evaluate_all
+from src.utils.metrics import _apply_slope_buffer, channel_error_scale, evaluate_all, log_channel_scores
 
 SEED = 42
 MAX_BUFFER = 10
@@ -421,8 +421,12 @@ def score_win_pca_ae(
     win_size: int = 16,
     max_fit: int = 15000,
     seed: int = SEED,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Temporal sliding-window linear AE (WinPCA-AE), endpoint MSE aligned to [W-1..N-1]."""
+    return_log: bool = False,
+) -> tuple[np.ndarray, ...]:
+    """Temporal sliding-window linear AE (WinPCA-AE), endpoint MSE aligned to [W-1..N-1].
+
+    With return_log, also returns the log-scored (cal, test) pair normalized by the cal error of each channel.
+    """
     std = tr_fit_ts.std(axis=0)
     active = std > 1e-6
     trf = tr_fit_ts[:, active]
@@ -442,10 +446,11 @@ def score_win_pca_ae(
     mu = np.asarray(pca.mean_, dtype=np.float32)
     comps = np.asarray(pca.components_, dtype=np.float32)  # (K, W*D)
 
-    def _score_series(arr: np.ndarray) -> np.ndarray:
+    def _score_series(arr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         n_w = len(arr) - win_size + 1
         ep_err = np.empty(n_w, dtype=np.float32)
         wm_err = np.empty(n_w, dtype=np.float32)
+        ep_ch = np.empty((n_w, d_act), dtype=np.float32)
         chunk = 4096
         for s in range(0, n_w, chunk):
             e = min(n_w, s + chunk)
@@ -454,12 +459,23 @@ def score_win_pca_ae(
             wc = wf - mu
             recon = (wc @ comps.T) @ comps + mu
             diff2 = ((wf - recon) ** 2).reshape(e - s, win_size, d_act)
+            ep_ch[s:e] = diff2[:, -1, :]
             ep_err[s:e] = diff2[:, -1, :].mean(axis=1)
             wm_err[s:e] = diff2.mean(axis=(1, 2))
         ep_s, _ = align_recon_scores(ep_err, wm_err, len(arr), win_size)
-        return ep_s
+        return ep_s, ep_ch
 
-    return _score_series(trc), _score_series(te)
+    (cal_s, cal_ch), (te_s, te_ch) = _score_series(trc), _score_series(te)
+    if not return_log:
+        return cal_s, te_s
+    scale = channel_error_scale(cal_ch)
+    log_cal, log_te = (log_channel_scores(e, scale) for e in (cal_ch, te_ch))
+    return (
+        cal_s,
+        te_s,
+        align_recon_scores(log_cal, log_cal, len(trc), win_size)[0],
+        align_recon_scores(log_te, log_te, len(te), win_size)[0],
+    )
 
 
 def safe_wilcoxon(a: np.ndarray, b: np.ndarray) -> float | None:
