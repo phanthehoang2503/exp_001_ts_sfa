@@ -29,6 +29,7 @@ import torch
 import yaml
 
 HERE = Path(__file__).resolve().parent
+DATA_ROOT = HERE / "data"
 REPO_ROOT = HERE.parents[1] if len(HERE.parents) >= 2 else HERE
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
@@ -59,10 +60,14 @@ def _resolve_data_root(dataset_name: str | None = None) -> Path:
 
 
 def _resolve_psm_captions_dir() -> Path:
-    bundled = HERE / "captions" / "PSM"
-    if bundled.is_dir():
-        return bundled
-    return _resolve_data_root("PSM_captions") / "PSM_captions"
+    for candidate in (
+        HERE / "captions" / "PSM",
+        DATA_ROOT / "PSM_captions",
+        REPO_ROOT / "data" / "PSM_captions",
+    ):
+        if candidate.is_dir():
+            return candidate
+    return HERE / "captions" / "PSM"
 
 DATASET_ZIP_URL = (
     "https://drive.usercontent.google.com/download"

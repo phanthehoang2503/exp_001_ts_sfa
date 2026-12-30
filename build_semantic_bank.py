@@ -194,6 +194,10 @@ def main() -> None:
 
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     smd_root = (HERE / cfg["data"]["smd_root"]).resolve()
+    if not smd_root.is_dir() and len(HERE.parents) >= 2:
+        mono_root = (HERE.parents[1] / "data" / "SMD_entities").resolve()
+        if mono_root.is_dir():
+            smd_root = mono_root
     if args.all_machines:
         machines = list_smd_machines(smd_root)
     elif args.machines:

@@ -198,12 +198,13 @@ def lookup_raw_caption_embs(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build per-window raw-plot VLM -> Frozen CLIP bank for SMD 28/28.")
-    default_cap_dir = HERE / "captions" / "SMD"
-    if not default_cap_dir.is_dir() and len(HERE.parents) >= 2:
-        default_cap_dir = HERE.parents[1] / "data" / "SMD"
-    default_ent_dir = HERE / "data" / "SMD_entities"
-    if not default_ent_dir.is_dir() and len(HERE.parents) >= 2:
-        default_ent_dir = HERE.parents[1] / "data" / "SMD_entities"
+    cap_candidates: list[Path] = [HERE / "captions" / "SMD", HERE / "data" / "SMD"]
+    ent_candidates: list[Path] = [HERE / "data" / "SMD_entities"]
+    if len(HERE.parents) >= 2:
+        cap_candidates.append(HERE.parents[1] / "data" / "SMD")
+        ent_candidates.append(HERE.parents[1] / "data" / "SMD_entities")
+    default_cap_dir = next((p for p in cap_candidates if p.is_dir()), cap_candidates[0])
+    default_ent_dir = next((p for p in ent_candidates if p.is_dir()), ent_candidates[0])
     parser.add_argument("--smd-caption-dir", default=str(default_cap_dir))
     parser.add_argument("--smd-entities-dir", default=str(default_ent_dir))
     parser.add_argument("--out", default=str(HERE / "results" / "banks" / "smd_raw_vlm_clip.pt"))

@@ -15,11 +15,15 @@ from sklearn.decomposition import PCA
 from torch import nn
 
 HERE = Path(__file__).resolve().parents[2]
-LOCAL_ENV_PATH = HERE / ".env"
-DEFAULT_ENV_PATH = (
-    HERE.parents[1] / "tools" / "Modified-SFA-main" / "Modified-SFA-main" / ".env"
-    if len(HERE.parents) >= 2
-    else LOCAL_ENV_PATH
+DEFAULT_ENV_PATH = HERE / ".env"
+DEFAULT_ENV_PATHS: tuple[Path, ...] = (
+    DEFAULT_ENV_PATH,
+    HERE.parent / "Modified-SFA-main" / "Modified-SFA-main" / ".env",
+    *(
+        (HERE.parents[1] / "tools" / "Modified-SFA-main" / "Modified-SFA-main" / ".env",)
+        if len(HERE.parents) >= 2
+        else ()
+    ),
 )
 
 
@@ -27,7 +31,7 @@ def _load_gemini_api_key() -> str | None:
     key = os.environ.get("GEMINI_API_KEY")
     if key:
         return key.strip()
-    for env_path in (LOCAL_ENV_PATH, DEFAULT_ENV_PATH):
+    for env_path in DEFAULT_ENV_PATHS:
         if env_path.is_file():
             for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
                 m = re.match(r"^\s*GEMINI_API_KEY\s*=\s*['\"]?([^'\"\s#]+)['\"]?\s*$", line)

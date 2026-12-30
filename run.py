@@ -59,10 +59,14 @@ from torch.distributions import Normal
 
 
 def _resolve_smd_root(cfg: dict[str, Any]) -> Path:
-    local_root = HERE / "data" / "SMD_entities"
-    if local_root.is_dir():
-        return local_root.resolve()
-    return (HERE / cfg["data"]["smd_root"]).resolve()
+    cfg_root = (HERE / cfg["data"]["smd_root"]).resolve()
+    if cfg_root.is_dir():
+        return cfg_root
+    if len(HERE.parents) >= 2:
+        mono_root = (HERE.parents[1] / "data" / "SMD_entities").resolve()
+        if mono_root.is_dir():
+            return mono_root
+    return cfg_root
 
 # Reference numbers from REPRO-2026_Ozer_STREAMVAE (SMD seed=42, fair causal)
 REF_SMD_SEED42 = {
