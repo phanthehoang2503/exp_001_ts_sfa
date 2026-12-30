@@ -96,3 +96,25 @@ crossad:
   lr: 1.0e-4
   weight_decay: 1.0e-5
   grad_clip: 5.0
+
+divad:                   # recurrent DIVAD-GM, authors' ASD settings (scripts/asd/evaluate_all_divads.sh)
+  win_size: 20
+  latent_dim: 16
+  hidden_dim: 32
+  conv_channels: 32
+  kernel_size: 5
+  prior_components: 8
+  prior_softplus_scale: 1.0
+  softplus_shift: 1.0e-4
+  beta: 5.0
+  d_classifier_weight: 1000.0
+  train_stride: 1
+  batch_size: 128
+  eval_batch_size: 1024
+  epochs: 300
+  patience: 100
+  lr: 1.0e-5
+  weight_decay: 0.01
+  grad_clip: 10.0        # per parameter tensor, like Keras clipnorm
+  agg_post_components: 8
+  primary_score: "endpoint_nll"  # endpoint_nll | endpoint_mse | win_mean_end | win_mean_center | prior_nll | agg_post_nll
