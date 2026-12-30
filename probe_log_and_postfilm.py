@@ -275,7 +275,8 @@ def _train_eval_arm(
     _set_seed(seed)
     t0 = time.perf_counter()
     use_amp = device.type == "cuda"
-    amp_dtype = torch.bfloat16 if (use_amp and torch.cuda.is_bf16_supported()) else torch.float16
+    use_bf16 = use_amp and torch.cuda.is_bf16_supported() and (torch.cuda.get_device_capability(0)[0] >= 8)
+    amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
     bs = 512 if device.type == "cuda" else 128
 
     if arm == "base":
@@ -641,7 +642,9 @@ def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if torch.cuda.is_available():
         props = torch.cuda.get_device_properties(0)
-        _log(f"CUDA GPU: {props.name} ({props.total_memory / 1e9:.1f} GB VRAM, bf16={torch.cuda.is_bf16_supported()})")
+        cap = torch.cuda.get_device_capability(0)
+        amp_str = "bf16" if (torch.cuda.is_bf16_supported() and cap[0] >= 8) else "fp16"
+        _log(f"CUDA GPU: {props.name} sm_{cap[0]}{cap[1]} ({props.total_memory / 1e9:.1f} GB VRAM, amp={amp_str})")
     else:
         _log("Running on CPU")
 
