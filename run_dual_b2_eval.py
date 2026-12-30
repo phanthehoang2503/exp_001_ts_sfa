@@ -762,10 +762,12 @@ def _run_backbone_entity(
             eval_stride=args.mscad_eval_stride,
         )
     if bname == "crossad":
+        ca_bs = args.crossad_batch_size if device.type == "cuda" else min(args.crossad_batch_size, 64)
+        ca_stride = 20 if dataset == "psm" else args.crossad_train_stride
         return _train_crossad(
             tr_fit, tr_cal, te_n, device, seed, args.crossad_epochs, args.crossad_patience,
-            train_stride=20 if dataset == "psm" else 10,
-            batch_size=128 if dataset == "psm" else 64,
+            train_stride=ca_stride,
+            batch_size=ca_bs,
             eval_stride=args.crossad_eval_stride,
         )
     raise ValueError(f"Unknown backbone: {bname}")
@@ -1010,6 +1012,8 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--mscad-eval-stride", type=int, default=4)
     ap.add_argument("--crossad-epochs", type=int, default=50)
     ap.add_argument("--crossad-patience", type=int, default=12)
+    ap.add_argument("--crossad-train-stride", type=int, default=24)
+    ap.add_argument("--crossad-batch-size", type=int, default=256)
     ap.add_argument("--crossad-eval-stride", type=int, default=1)
     ap.add_argument("--out-tag", default="", help="Suffix for the output JSON, so a partial run never overwrites the main file")
     ap.add_argument("--seed", type=int, default=42)
