@@ -195,8 +195,8 @@ def lookup_raw_caption_embs(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build per-window raw-plot VLM -> Frozen CLIP bank for SMD 28/28.")
-    parser.add_argument("--smd-caption-dir", default=str(HERE.parents[1] / "data" / "SMD"))
-    parser.add_argument("--smd-entities-dir", default=str(HERE.parents[1] / "data" / "SMD_entities"))
+    parser.add_argument("--smd-caption-dir", default=str(HERE / "data" / "SMD"))
+    parser.add_argument("--smd-entities-dir", default=str(HERE / "data" / "SMD_entities"))
     parser.add_argument("--out", default=str(HERE / "results" / "banks" / "smd_raw_vlm_clip.pt"))
     parser.add_argument("--clip-model", default=CLIPTextEncoder.DEFAULT_MODEL)
     parser.add_argument("--batch-size", type=int, default=256)

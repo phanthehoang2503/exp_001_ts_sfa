@@ -29,7 +29,7 @@ import torch
 import yaml
 
 HERE = Path(__file__).resolve().parent
-REPO_ROOT = HERE.parents[1]
+DATA_ROOT = HERE / "data"
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
@@ -230,8 +230,8 @@ def _save_and_sync(out_path: Path, payload: dict[str, Any], drive_dir: Path | No
 
 def run_dataset_psm(cfg: dict[str, Any], device: torch.device, use_amp: bool, amp_dtype: torch.dtype, drive_dir: Path | None, log_fn: Any) -> dict[str, Any]:
     log_fn("\n================ DATASET: PSM (Raw VLM Captions, 1,147 blocks) ================")
-    tr, te, lb, train_lens = load_psm(REPO_ROOT / "data", log_fn)
-    raw_entry = encode_psm_raw_vlm_bank(REPO_ROOT / "data" / "PSM_captions", train_lens, device, seed=int(cfg["seed"]), log_fn=log_fn)
+    tr, te, lb, train_lens = load_psm(DATA_ROOT, log_fn)
+    raw_entry = encode_psm_raw_vlm_bank(DATA_ROOT / "PSM_captions", train_lens, device, seed=int(cfg["seed"]), log_fn=log_fn)
     seed = int(cfg["seed"])
     out: dict[str, Any] = {"dataset": "PSM", "seed": seed, "train_shape": list(tr.shape), "test_shape": list(te.shape), "pos_rate": float(lb.mean()), "results": {}}
 
@@ -332,7 +332,7 @@ def run_dataset_bank(
     log_fn: Any,
 ) -> dict[str, Any]:
     log_fn(f"\n================ DATASET: {name} (64-Centroid Gemini->CLIP Bank) ================")
-    tr, te, lb = load_npy_dataset(REPO_ROOT / "data", name, log_fn)
+    tr, te, lb = load_npy_dataset(DATA_ROOT, name, log_fn)
     preclip = HERE / "results" / "banks" / f"{name.lower()}_k64_preclip.pt"
     bank = encode_preclip_bank(preclip, device, log_fn)
     ext = WindowFeatureExtractor.from_state_dict(bank["extractor_state"])

@@ -15,19 +15,23 @@ from sklearn.decomposition import PCA
 from torch import nn
 
 HERE = Path(__file__).resolve().parent
-REPO_ROOT = HERE.parents[1]
-DEFAULT_ENV_PATH = REPO_ROOT / "tools" / "Modified-SFA-main" / "Modified-SFA-main" / ".env"
+DEFAULT_ENV_PATH = HERE / ".env"
+DEFAULT_ENV_PATHS = (
+    DEFAULT_ENV_PATH,
+    HERE.parent / "Modified-SFA-main" / "Modified-SFA-main" / ".env",
+)
 
 
 def _load_gemini_api_key() -> str | None:
     key = os.environ.get("GEMINI_API_KEY")
     if key:
         return key.strip()
-    if DEFAULT_ENV_PATH.is_file():
-        for line in DEFAULT_ENV_PATH.read_text(encoding="utf-8", errors="ignore").splitlines():
-            m = re.match(r"^\s*GEMINI_API_KEY\s*=\s*['\"]?([^'\"\s#]+)['\"]?\s*$", line)
-            if m:
-                return m.group(1).strip()
+    for env_path in DEFAULT_ENV_PATHS:
+        if env_path.is_file():
+            for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                m = re.match(r"^\s*GEMINI_API_KEY\s*=\s*['\"]?([^'\"\s#]+)['\"]?\s*$", line)
+                if m:
+                    return m.group(1).strip()
     return None
 
 

@@ -3,7 +3,7 @@ exp_id: EXP-001
 seed: 42
 
 data:
-  smd_root: "../../data/SMD_entities"
+  smd_root: "data/SMD_entities"
   stage0_machines:
     - "machine-1-1"
     - "machine-1-2"
