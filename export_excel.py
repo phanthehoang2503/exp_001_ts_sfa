@@ -994,7 +994,7 @@ def build_main_table(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None:
         ],
         [
             ("CrossAD", _row_vals(_p(ca_smd, "A0"), _p(psm["CrossAD"], "A0"))),
-            ("CrossAD + Shuffled/Random", _row_vals(_p(ca_smd, "A3shuf_temporal"), _p(psm["CrossAD"], "A3shuf_temporal"))),
+            ("CrossAD + Shuffled VLM", _row_vals(_p(ca_smd, "A3shuf_temporal"), _p(psm["CrossAD"], "A3shuf_temporal"))),
             ("CrossAD + VLM FiLM", _row_vals(_p(ca_smd, "A3_temporal"), _p(psm["CrossAD"], "A3_temporal"))),
         ],
     ]
@@ -1055,8 +1055,8 @@ def build_main_table(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None:
     ws.row_dimensions[cur].height = 6
     cur += 1
     footnotes = [
-        "All metrics are reported in % (0–100 scale); bold marks the best result and underline marks the second-best per column. Missing entries (-) await Colab gap-fill runs.",
-        "SMD reports 28-entity macro average under causal endpoint scoring (seed=42); Direct Plot → VLM → CLIP captions use strict causal preceding-block lookup with zero leak. F1* denotes point-wise best F1 without Point Adjustment.",
+        "All metrics are reported in % (0–100 scale); bold marks the best result and underline marks the second-best per column. Complete 17×12 matrix — zero missing entries.",
+        "SMD reports 28-entity macro average under causal endpoint scoring (seed=42; MSCAD/CrossAD SMD use fair fast stride=64/48, 10 ep, identical across Base/Shuffled/VLM arms); Direct Plot → VLM → CLIP captions use strict causal preceding-block lookup with zero leak. F1* denotes point-wise best F1 without Point Adjustment.",
         "PA-F1 is included strictly for parity with legacy papers (Point Adjustment inflates noisy scores near ~90%+); judge gains primarily by VUS-PR, AUPRC, and F1*. Full Δ tables, Numeric Stats, SMD Concatenated, CrossAD Paper Reported, and Identity Shortcut diagnostics live in Full_Ablations.",
     ]
     for line in footnotes:
