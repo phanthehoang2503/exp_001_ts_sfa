@@ -74,16 +74,51 @@ exp_001_ts_sfa/
 
 Raw datasets, checkpoints (`*.pth`) và precomputed CLIP banks (`*.pt`) không đẩy lên Git (đã liệt kê trong `.gitignore`). Các file text caption (`captions/SMD/` và `captions/PSM/`, `~2 MB`) đã đi kèm sẵn trong repo.
 
+### Cấu trúc dữ liệu chuẩn (Active Scope: `SMD` + `PSM`, thuần text Direct VLM)
+
+```text
+exp_001_ts_sfa/
+├── data/                         # (gitignored)
+│   ├── SMD_entities/
+│   │   ├── train/                # 28 files machine-*.txt (708,405 lines total)
+│   │   ├── test/                 # 28 files machine-*.txt (708,420 lines total)
+│   │   └── test_label/           # 28 files machine-*.txt (708,420 lines total)
+│   └── PSM/
+│       └── psm_raw_and_label.npz # cached train=(132481,25), test=(87841,25)
+├── captions/                     # (tracked in Git, ~2 MB)
+│   ├── SMD/{train,val,test}_captions.jsonl
+│   └── PSM/{train,val,test}_captions.json
+└── results/banks/
+    └── smd_raw_vlm_clip.pt       # (gitignored; generated in ~25s on GPU via raw_caption_bank.py)
+```
+
 | Tài nguyên | Vị trí đặt khi chạy | Nguồn tải / Cách tạo |
 | :--- | :--- | :--- |
-| **`SMD` (28 máy)** | `data/SMD_entities/{train,test,test_label}/` | `NetManAIOps/OmniAnomaly` (`ServerMachineDataset`) |
-| **`PSM` (raw)** | `data/PSM/` *(tự cache)* | `run_multidataset.py` **tự động tải** qua HTTP Range từ zip chính thức của `decisionintelligence/CrossAD` |
-| **`MSL`** | `data/MSL/{train,test,test_label}.npy` | Kaggle `karweii/time-series-for-anomaly-detection` |
-| **`SMAP`** | `data/SMAP/{train,test,test_label}.npy` | Kaggle `karweii/time-series-for-anomaly-detection` |
-| **`CrossAD` assets** | `crossad/data/smd_prepared.npz`, `crossad/pretrained/checkpoint.pth`, `crossad/data/text_captions/SMD/*_clip.pt` | Xem [`crossad/README.md`](crossad/README.md) (chỉ cần nếu retrain `CrossAD`; `export_excel.py` đọc thẳng JSON trong `crossad/results/`) |
-| **CLIP Banks (`*.pt`)** | `results/banks/*.pt` | Regenerate bằng `build_semantic_bank.py` / `raw_caption_bank.py`, hoặc lấy backup từ Google Drive lab (`TSAD_AIC`) |
+| **`SMD` (28 máy)** | `data/SMD_entities/{train,test,test_label}/` | `NetManAIOps/OmniAnomaly` (`ServerMachineDataset`) hoặc `exp_001_ts_sfa_data.zip` trên Drive |
+| **`PSM` (raw/cache)** | `data/PSM/psm_raw_and_label.npz` | Có sẵn trong `exp_001_ts_sfa_data.zip`, hoặc `run_multidataset.py` **tự động tải** `PSM.csv` từ zip chính thức của `decisionintelligence/CrossAD` |
+| **`smd_raw_vlm_clip.pt`** | `results/banks/smd_raw_vlm_clip.pt` | Chạy `raw_caption_bank.py` (~25s trên GPU) từ `captions/SMD/` + `data/SMD_entities/` |
+| **`MSL` / `SMAP`** *(archived)* | `data/{MSL,SMAP}/{train,test,test_label}.npy` | Kaggle `karweii/time-series-for-anomaly-detection` *(ngoài phạm vi bảng kết quả hiện tại)* |
+| **K-Means CLIP Banks** *(archived)* | `results/banks/*.pt` | `build_semantic_bank.py` *(chỉ dùng nếu cần tái lập bảng lịch sử K-Means)* |
 
 *(Khi clone độc lập, đặt raw data vào `exp_001_ts_sfa/data/`; khi chạy trong monorepo `TSAD_AIC`, `run.py` và `run_multidataset.py` tự fallback sang `../../data/`.)*
+
+### Colab GPU Quick Setup (`MyDrive/exp_001_ts_sfa_data.zip`)
+
+```bash
+# 1. Mount Drive & clone code onto fast /content SSD
+git clone https://github.com/phanthehoang2503/exp_001_ts_sfa.git /content/exp_001_ts_sfa
+cd /content/exp_001_ts_sfa
+pip install -q -r requirements.txt
+
+# 2. Unzip Drive archive onto /content SSD & place data/ into repo
+unzip -q /content/drive/MyDrive/exp_001_ts_sfa_data.zip -d /content
+rm -rf /content/exp_001_ts_sfa/data
+mv /content/exp_001_ts_sfa_data/data /content/exp_001_ts_sfa/data
+rm -rf /content/exp_001_ts_sfa_data
+
+# 3. Encode SMD raw VLM captions once with frozen CLIP (~25s on GPU)
+python -u raw_caption_bank.py --smd-caption-dir captions/SMD --smd-entities-dir data/SMD_entities --out results/banks/smd_raw_vlm_clip.pt
+```
 
 ## Lệnh chạy nhanh
 
@@ -94,14 +129,15 @@ python -u run.py --backbone streamvae --stage smoke
 python -u run.py --backbone crossad --stage smoke
 python -u run.py --backbone divad --stage smoke
 
-# --- 2. SMD 28/28 (ConvTSAE / STREAM-VAE / CrossAD / DIVAD) ---
-python -u run.py --backbone streamvae --stage 0b --machines machine-1-1
-python -u run.py --backbone crossad --stage 0b --machines machine-1-1
+# --- 2. SMD 28/28 — Direct VLM (no K-Means) ---
+python -u run.py --backbone crossad --stage 0b --arms A0,A1b,A3,A3_temporal,A3shuf_temporal,A3curr_temporal --raw-caption-bank results/banks/smd_raw_vlm_clip.pt
+python -u run.py --backbone streamvae --stage 1 --arms A0,A1b,A3,A3_temporal,A3shuf_temporal,A3curr_temporal --raw-caption-bank results/banks/smd_raw_vlm_clip.pt
+python -u run.py --backbone conv --stage 1 --arms A0,A1b,A3,A3_temporal,A3shuf_temporal,A3curr_temporal --raw-caption-bank results/banks/smd_raw_vlm_clip.pt
 python -u run.py --backbone divad --stage 0b --machines machine-1-1
-python -u run.py --backbone conv --stage 1
 
-# --- 3. Multi-dataset: PSM, MSL, SMAP × (STREAM-VAE, ConvTSAE, MSCAD) ---
-python -u run_multidataset.py --datasets psm,msl,smap
+# --- 3. PSM — Direct VLM (STREAM-VAE, ConvTSAE Recon/Forecast, MSCAD, CrossAD gap-fill) ---
+python -u run_multidataset.py --datasets psm
+python -u run_multidataset.py --datasets psm --backbones crossad
 
 # --- 4. Xuất bảng tổng hợp Excel (tự đọc live JSON trong results/) ---
 python -u export_excel.py
