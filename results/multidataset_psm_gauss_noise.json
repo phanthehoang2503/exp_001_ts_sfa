@@ -1,0 +1,479 @@
+{
+  "dataset": "PSM",
+  "seed": 42,
+  "experiment": "gaussian_noise_ablation",
+  "bge_train_mean_cos": 0.7647995948791504,
+  "results": {
+    "STREAM-VAE": {
+      "Gauss_iso_xattn": {
+        "arm": "Gauss_iso_xattn",
+        "backbone": "streamvae",
+        "es_mode": "val_nll",
+        "sfa_gate_moe": false,
+        "metrics": {
+          "VUS-PR": 0.5556390510063104,
+          "VUS-ROC": 0.7426401920530779,
+          "AUPRC": 0.5543725888138797,
+          "AUROC": 0.7450716093539383,
+          "Best-F1": 0.5380881149276057,
+          "PA-F1-best": 0.9221527793114109
+        },
+        "metrics_secondary": {
+          "VUS-PR": 0.5525221399942563,
+          "VUS-ROC": 0.7690623494591787,
+          "AUPRC": 0.5488801802197056,
+          "AUROC": 0.7698388390271453,
+          "Best-F1": 0.580392273757005,
+          "PA-F1-best": 0.7693030540328896
+        },
+        "metrics_by_view": {
+          "endpoint_nll": {
+            "VUS-PR": 0.5556390510063104,
+            "VUS-ROC": 0.7426401920530779,
+            "AUPRC": 0.5543725888138797,
+            "AUROC": 0.7450716093539383,
+            "Best-F1": 0.5380881149276057,
+            "PA-F1-best": 0.9221527793114109
+          },
+          "endpoint_mse": {
+            "VUS-PR": 0.5528959467985181,
+            "VUS-ROC": 0.741416736216707,
+            "AUPRC": 0.5515707615793879,
+            "AUROC": 0.7438163779168427,
+            "Best-F1": 0.5360328671525452,
+            "PA-F1-best": 0.9222741236375879
+          },
+          "win_mean_end": {
+            "VUS-PR": 0.5525221399942563,
+            "VUS-ROC": 0.7690623494591787,
+            "AUPRC": 0.5488801802197056,
+            "AUROC": 0.7698388390271453,
+            "Best-F1": 0.580392273757005,
+            "PA-F1-best": 0.7693030540328896
+          },
+          "win_mean_center": {
+            "VUS-PR": 0.5702036729380976,
+            "VUS-ROC": 0.7791890004010735,
+            "AUPRC": 0.5644716112598717,
+            "AUROC": 0.7794884142590198,
+            "Best-F1": 0.588249311192196,
+            "PA-F1-best": 0.7717783078825025
+          }
+        },
+        "train_loss_last": 1541.1898193359375,
+        "last_kl": 6627.01123046875,
+        "final_beta": 0.01114663012277386,
+        "best_val_score": 3529.071533203125,
+        "best_epoch": 25,
+        "diag": {
+          "gamma_c_abs": 0.0,
+          "beta_c_abs": 0.0,
+          "gamma_t_abs": 0.13695530593395233,
+          "beta_t_abs": 0.1042076051235199,
+          "alpha_mean": 0.8159182667732239,
+          "delta_rms": 0.13695530593395233,
+          "attn_ent": 0.8159182667732239,
+          "raw_nonzero_tr": 0.9990552067756653,
+          "raw_nonzero_te": 0.9978117346763611
+        },
+        "elapsed_sec": 47.67,
+        "n_params": 3015066,
+        "sfa_mode": "xattn"
+      },
+      "Gauss_cone_xattn": {
+        "arm": "Gauss_cone_xattn",
+        "backbone": "streamvae",
+        "es_mode": "val_nll",
+        "sfa_gate_moe": false,
+        "metrics": {
+          "VUS-PR": 0.5408024626765275,
+          "VUS-ROC": 0.728612590028238,
+          "AUPRC": 0.5391545663166761,
+          "AUROC": 0.7306454462345863,
+          "Best-F1": 0.5257452574525745,
+          "PA-F1-best": 0.9225883287018658
+        },
+        "metrics_secondary": {
+          "VUS-PR": 0.5402126310125921,
+          "VUS-ROC": 0.7512819804389388,
+          "AUPRC": 0.5361935874383373,
+          "AUROC": 0.7516481055491163,
+          "Best-F1": 0.5609259154451299,
+          "PA-F1-best": 0.7608100899908805
+        },
+        "metrics_by_view": {
+          "endpoint_nll": {
+            "VUS-PR": 0.5408024626765275,
+            "VUS-ROC": 0.728612590028238,
+            "AUPRC": 0.5391545663166761,
+            "AUROC": 0.7306454462345863,
+            "Best-F1": 0.5257452574525745,
+            "PA-F1-best": 0.9225883287018658
+          },
+          "endpoint_mse": {
+            "VUS-PR": 0.5394698587608734,
+            "VUS-ROC": 0.728144708198106,
+            "AUPRC": 0.5377949719206487,
+            "AUROC": 0.7301571502264975,
+            "Best-F1": 0.5253507212013436,
+            "PA-F1-best": 0.9226493747105141
+          },
+          "win_mean_end": {
+            "VUS-PR": 0.5402126310125921,
+            "VUS-ROC": 0.7512819804389388,
+            "AUPRC": 0.5361935874383373,
+            "AUROC": 0.7516481055491163,
+            "Best-F1": 0.5609259154451299,
+            "PA-F1-best": 0.7608100899908805
+          },
+          "win_mean_center": {
+            "VUS-PR": 0.5588015875177503,
+            "VUS-ROC": 0.7614887324064721,
+            "AUPRC": 0.5533316122295898,
+            "AUROC": 0.7612215444639338,
+            "Best-F1": 0.5671261930010604,
+            "PA-F1-best": 0.764417770419426
+          }
+        },
+        "train_loss_last": 3186.21923828125,
+        "last_kl": 4421.15283203125,
+        "final_beta": 0.002156751211598642,
+        "best_val_score": 3841.536376953125,
+        "best_epoch": 23,
+        "diag": {
+          "gamma_c_abs": 0.0,
+          "beta_c_abs": 0.0,
+          "gamma_t_abs": 0.028997071087360382,
+          "beta_t_abs": 0.022958358749747276,
+          "alpha_mean": 0.9083222150802612,
+          "delta_rms": 0.028997071087360382,
+          "attn_ent": 0.9083222150802612,
+          "raw_nonzero_tr": 0.9990552067756653,
+          "raw_nonzero_te": 0.9978117346763611
+        },
+        "elapsed_sec": 48.07,
+        "n_params": 3015066,
+        "sfa_mode": "xattn"
+      },
+      "Gauss_iso_temporal": {
+        "arm": "Gauss_iso_temporal",
+        "backbone": "streamvae",
+        "es_mode": "val_nll",
+        "sfa_gate_moe": false,
+        "metrics": {
+          "VUS-PR": 0.5225551658290255,
+          "VUS-ROC": 0.7327399879044905,
+          "AUPRC": 0.5206827023316278,
+          "AUROC": 0.7345833544518794,
+          "Best-F1": 0.526808524142746,
+          "PA-F1-best": 0.9137459824649627
+        },
+        "metrics_secondary": {
+          "VUS-PR": 0.5187673003597716,
+          "VUS-ROC": 0.7473822419826811,
+          "AUPRC": 0.5145570909007027,
+          "AUROC": 0.7477821235124255,
+          "Best-F1": 0.5519337235574701,
+          "PA-F1-best": 0.7766799264297019
+        },
+        "metrics_by_view": {
+          "endpoint_nll": {
+            "VUS-PR": 0.5225551658290255,
+            "VUS-ROC": 0.7327399879044905,
+            "AUPRC": 0.5206827023316278,
+            "AUROC": 0.7345833544518794,
+            "Best-F1": 0.526808524142746,
+            "PA-F1-best": 0.9137459824649627
+          },
+          "endpoint_mse": {
+            "VUS-PR": 0.521085562934305,
+            "VUS-ROC": 0.7323297275212567,
+            "AUPRC": 0.5191775874218625,
+            "AUROC": 0.73415598100555,
+            "Best-F1": 0.5267274674629191,
+            "PA-F1-best": 0.9139058365588576
+          },
+          "win_mean_end": {
+            "VUS-PR": 0.5187673003597716,
+            "VUS-ROC": 0.7473822419826811,
+            "AUPRC": 0.5145570909007027,
+            "AUROC": 0.7477821235124255,
+            "Best-F1": 0.5519337235574701,
+            "PA-F1-best": 0.7766799264297019
+          },
+          "win_mean_center": {
+            "VUS-PR": 0.5387667111889467,
+            "VUS-ROC": 0.7581598631667776,
+            "AUPRC": 0.5332917541195076,
+            "AUROC": 0.7579076412916689,
+            "Best-F1": 0.5611913934613452,
+            "PA-F1-best": 0.778996308915389
+          }
+        },
+        "train_loss_last": 1622.882080078125,
+        "last_kl": 3883.143310546875,
+        "final_beta": 0.004752817634375146,
+        "best_val_score": 4247.03125,
+        "best_epoch": 20,
+        "diag": {
+          "gamma_c_abs": 0.0,
+          "beta_c_abs": 0.0,
+          "gamma_t_abs": 0.11535260826349258,
+          "beta_t_abs": 0.17108653485774994,
+          "alpha_mean": 0.5,
+          "raw_nonzero_tr": 0.9990552067756653,
+          "raw_nonzero_te": 0.9978117346763611
+        },
+        "elapsed_sec": 46.75,
+        "n_params": 3147234,
+        "sfa_mode": "temporal"
+      }
+    },
+    "ConvTSAE_recon": {
+      "Gauss_iso_xattn": {
+        "arm": "Gauss_iso_xattn",
+        "task": "reconstruction",
+        "cond_source": "past",
+        "metrics": {
+          "VUS-PR": 0.5671512311673559,
+          "VUS-ROC": 0.7652449325286842,
+          "AUPRC": 0.5654468733067743,
+          "AUROC": 0.7672031194228538,
+          "Best-F1": 0.5820242914979757,
+          "PA-F1-best": 0.9146092362344582
+        },
+        "metrics_secondary": {
+          "VUS-PR": 0.5028349147516328,
+          "VUS-ROC": 0.7556212476740722,
+          "AUPRC": 0.4985553477319012,
+          "AUROC": 0.7558652823810391,
+          "Best-F1": 0.5999010152623765,
+          "PA-F1-best": 0.7596039193322619
+        },
+        "train_loss_last": 0.019853709265589714,
+        "best_val_loss": 0.16298051178455353,
+        "best_epoch": 19,
+        "diag": {
+          "gamma_c_abs": 0.0,
+          "beta_c_abs": 0.0,
+          "gamma_t_abs": 0.528375506401062,
+          "beta_t_abs": 0.54296875,
+          "alpha_mean": 0.6899378299713135,
+          "delta_rms": 0.528375506401062,
+          "attn_ent": 0.6899378299713135,
+          "raw_nonzero_tr": 0.9990552067756653,
+          "raw_nonzero_te": 0.9978117346763611
+        },
+        "elapsed_sec": 4.9,
+        "n_params": 616025,
+        "sfa_mode": "xattn"
+      },
+      "Gauss_cone_xattn": {
+        "arm": "Gauss_cone_xattn",
+        "task": "reconstruction",
+        "cond_source": "past",
+        "metrics": {
+          "VUS-PR": 0.5673854844725023,
+          "VUS-ROC": 0.7780006189568284,
+          "AUPRC": 0.5654791226224601,
+          "AUROC": 0.780059023476106,
+          "Best-F1": 0.5982674992532325,
+          "PA-F1-best": 0.9050443799982424
+        },
+        "metrics_secondary": {
+          "VUS-PR": 0.5088091634314612,
+          "VUS-ROC": 0.7588982146764348,
+          "AUPRC": 0.5047394509921848,
+          "AUROC": 0.7591857922488583,
+          "Best-F1": 0.5755364422917172,
+          "PA-F1-best": 0.7728488553861118
+        },
+        "train_loss_last": 0.01883707009255886,
+        "best_val_loss": 0.11174982786178589,
+        "best_epoch": 30,
+        "diag": {
+          "gamma_c_abs": 0.0,
+          "beta_c_abs": 0.0,
+          "gamma_t_abs": 0.4433531165122986,
+          "beta_t_abs": 0.478515625,
+          "alpha_mean": 0.8515685200691223,
+          "delta_rms": 0.4433531165122986,
+          "attn_ent": 0.8515685200691223,
+          "raw_nonzero_tr": 0.9990552067756653,
+          "raw_nonzero_te": 0.9978117346763611
+        },
+        "elapsed_sec": 5.0,
+        "n_params": 616025,
+        "sfa_mode": "xattn"
+      },
+      "Gauss_iso_temporal": {
+        "arm": "Gauss_iso_temporal",
+        "task": "reconstruction",
+        "cond_source": "past",
+        "metrics": {
+          "VUS-PR": 0.518431265763381,
+          "VUS-ROC": 0.7324224117749284,
+          "AUPRC": 0.5146394775778688,
+          "AUROC": 0.7338661557032038,
+          "Best-F1": 0.5317010584839089,
+          "PA-F1-best": 0.9218181435752897
+        },
+        "metrics_secondary": {
+          "VUS-PR": 0.4607178084985568,
+          "VUS-ROC": 0.7250780944509122,
+          "AUPRC": 0.4563110406283907,
+          "AUROC": 0.7250244597035715,
+          "Best-F1": 0.5373828797246478,
+          "PA-F1-best": 0.7570422535211268
+        },
+        "train_loss_last": 0.017590785399079323,
+        "best_val_loss": 0.1849282830953598,
+        "best_epoch": 29,
+        "diag": {
+          "gamma_c_abs": 0.0,
+          "beta_c_abs": 0.0,
+          "gamma_t_abs": 0.953125,
+          "beta_t_abs": 0.1845703125,
+          "alpha_mean": 0.5,
+          "raw_nonzero_tr": 0.9990552067756653,
+          "raw_nonzero_te": 0.9978117346763611
+        },
+        "elapsed_sec": 3.69,
+        "n_params": 560779,
+        "sfa_mode": "temporal"
+      }
+    },
+    "ConvTSAE_forecast": {
+      "Gauss_iso_xattn": {
+        "arm": "Gauss_iso_xattn",
+        "task": "forecasting",
+        "cond_source": "past",
+        "metrics": {
+          "VUS-PR": 0.5315534398456292,
+          "VUS-ROC": 0.7560980972933762,
+          "AUPRC": 0.5285417692882963,
+          "AUROC": 0.7580106839612919,
+          "Best-F1": 0.5710771585535847,
+          "PA-F1-best": 0.9355250287075235
+        },
+        "metrics_secondary": {
+          "VUS-PR": 0.5275421146006084,
+          "VUS-ROC": 0.7538628466938154,
+          "AUPRC": 0.5245898408922506,
+          "AUROC": 0.7558144227175809,
+          "Best-F1": 0.565830891132096,
+          "PA-F1-best": 0.9403843276403822
+        },
+        "train_loss_last": 0.12008415162563324,
+        "best_val_loss": 0.34614869952201843,
+        "best_epoch": 10,
+        "diag": {
+          "gamma_c_abs": 0.0,
+          "beta_c_abs": 0.0,
+          "gamma_t_abs": 0.38169270753860474,
+          "beta_t_abs": 0.357421875,
+          "alpha_mean": 0.6212621927261353,
+          "delta_rms": 0.38169270753860474,
+          "attn_ent": 0.6212621927261353,
+          "raw_nonzero_tr": 0.9981114864349365,
+          "raw_nonzero_te": 0.9978113770484924
+        },
+        "elapsed_sec": 3.55,
+        "n_params": 636089,
+        "sfa_mode": "xattn"
+      },
+      "Gauss_cone_xattn": {
+        "arm": "Gauss_cone_xattn",
+        "task": "forecasting",
+        "cond_source": "past",
+        "metrics": {
+          "VUS-PR": 0.5341858480989412,
+          "VUS-ROC": 0.7736699435913406,
+          "AUPRC": 0.5317725048493117,
+          "AUROC": 0.7760453699660964,
+          "Best-F1": 0.6024774289856321,
+          "PA-F1-best": 0.935523736469786
+        },
+        "metrics_secondary": {
+          "VUS-PR": 0.521825453835278,
+          "VUS-ROC": 0.7750287885428709,
+          "AUPRC": 0.5196362409684854,
+          "AUROC": 0.7774974117097093,
+          "Best-F1": 0.6090344288180866,
+          "PA-F1-best": 0.9218323177138055
+        },
+        "train_loss_last": 0.1108916625380516,
+        "best_val_loss": 0.27735060453414917,
+        "best_epoch": 28,
+        "diag": {
+          "gamma_c_abs": 0.0,
+          "beta_c_abs": 0.0,
+          "gamma_t_abs": 0.379438579082489,
+          "beta_t_abs": 0.333984375,
+          "alpha_mean": 0.6459029912948608,
+          "delta_rms": 0.379438579082489,
+          "attn_ent": 0.6459029912948608,
+          "raw_nonzero_tr": 0.9981114864349365,
+          "raw_nonzero_te": 0.9978113770484924
+        },
+        "elapsed_sec": 5.31,
+        "n_params": 636089,
+        "sfa_mode": "xattn"
+      }
+    },
+    "MSCAD": {
+      "Gauss_iso_xattn": {
+        "arm": "Gauss_iso_xattn",
+        "backbone": "mscad",
+        "metrics": {
+          "VUS-PR": 0.40893023848643195,
+          "VUS-ROC": 0.6331847757406661,
+          "AUPRC": 0.40283330888078817,
+          "AUROC": 0.6317692634392772,
+          "Best-F1": 0.4633038192559972,
+          "PA-F1-best": 0.7766656911520827
+        },
+        "metrics_by_view": {
+          "win_end": {
+            "VUS-PR": 0.40893023848643195,
+            "VUS-ROC": 0.6331847757406661,
+            "AUPRC": 0.40283330888078817,
+            "AUROC": 0.6317692634392772,
+            "Best-F1": 0.4633038192559972,
+            "PA-F1-best": 0.7766656911520827
+          },
+          "win_overlap_avg": {
+            "VUS-PR": 0.4273851687221742,
+            "VUS-ROC": 0.6529461238389653,
+            "AUPRC": 0.4187422999042155,
+            "AUROC": 0.650570947566247,
+            "Best-F1": 0.47693487921027106,
+            "PA-F1-best": 0.7674607158024787
+          },
+          "win_center": {
+            "VUS-PR": 0.42405596910534543,
+            "VUS-ROC": 0.644458215414004,
+            "AUPRC": 0.4148310484330119,
+            "AUROC": 0.6419439808059142,
+            "Best-F1": 0.469740454205141,
+            "PA-F1-best": 0.77814537125854
+          }
+        },
+        "best_val_loss": 0.0012136608129367232,
+        "best_epoch": 17,
+        "diag": {
+          "gamma_c_abs": 0.0,
+          "beta_c_abs": 0.0,
+          "gamma_t_abs": 0.02577797695994377,
+          "beta_t_abs": 0.0203857421875,
+          "alpha_mean": 0.7123028039932251,
+          "delta_rms": 0.02577797695994377,
+          "attn_ent": 0.7123028039932251
+        },
+        "elapsed_sec": 456.56,
+        "n_params": 7750484,
+        "acausal_diagnostic": false
+      }
+    }
+  }
+}
