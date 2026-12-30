@@ -1,0 +1,60 @@
+[17:50:48] EXP-001 stage=1 backbone=streamvae task=reconstruction cond=past device=cuda amp=True (torch.bfloat16) seed=42
+[17:50:48] Shard 1/2: 14 machines
+[17:50:48] 
+--- [machine-1-2] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[17:51:16]   [A0          ] ep_nll=0.2348 (ep_mse=0.2340, wm_end=0.2379, wm_ctr=0.4636) AUPRC=0.2408 best_ep=30/30 beta=0.061 kl=5275.1 (27.1s)
+[17:51:42]   [A1b         ] ep_nll=0.3120 (ep_mse=0.3110, wm_end=0.2511, wm_ctr=0.5123) AUPRC=0.3209 best_ep=30/30 beta=0.182 kl=2367.2 (25.9s) | gamma_c_abs=0.3667, beta_c_abs=0.1878, gamma_t_abs=1.5585, beta_t_abs=0.3340, alpha_mean=0.4567
+[17:51:42] 
+--- [machine-1-4] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[17:51:54]   [A0          ] ep_nll=0.1659 (ep_mse=0.1657, wm_end=0.1782, wm_ctr=0.2573) AUPRC=0.1602 best_ep=4/30 beta=0.001 kl=3150.2 (12.5s)
+[17:52:09]   [A1b         ] ep_nll=0.1615 (ep_mse=0.1614, wm_end=0.1640, wm_ctr=0.2632) AUPRC=0.1560 best_ep=6/30 beta=0.000 kl=2253.8 (14.7s) | gamma_c_abs=0.0795, beta_c_abs=0.0772, gamma_t_abs=0.3001, beta_t_abs=0.1807, alpha_mean=0.5127
+[17:52:09] 
+--- [machine-1-6] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[17:52:34]   [A0          ] ep_nll=0.8361 (ep_mse=0.8355, wm_end=0.7889, wm_ctr=0.7986) AUPRC=0.8514 best_ep=29/30 beta=0.042 kl=4043.1 (24.8s)
+[17:52:59]   [A1b         ] ep_nll=0.8079 (ep_mse=0.8072, wm_end=0.7977, wm_ctr=0.8051) AUPRC=0.8219 best_ep=26/30 beta=0.022 kl=3651.0 (25.2s) | gamma_c_abs=0.1580, beta_c_abs=0.1468, gamma_t_abs=0.2274, beta_t_abs=0.1096, alpha_mean=0.5050
+[17:52:59] 
+--- [machine-1-8] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[17:53:19]   [A0          ] ep_nll=0.2146 (ep_mse=0.2150, wm_end=0.1638, wm_ctr=0.2058) AUPRC=0.2253 best_ep=14/30 beta=0.007 kl=9239.7 (19.9s)
+[17:53:45]   [A1b         ] ep_nll=0.2200 (ep_mse=0.2203, wm_end=0.1687, wm_ctr=0.2087) AUPRC=0.2308 best_ep=24/30 beta=0.009 kl=5122.5 (25.6s) | gamma_c_abs=0.1120, beta_c_abs=0.1028, gamma_t_abs=0.3252, beta_t_abs=0.3713, alpha_mean=0.5041
+[17:53:45] 
+--- [machine-2-2] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[17:54:10]   [A0          ] ep_nll=0.1608 (ep_mse=0.1608, wm_end=0.2651, wm_ctr=0.2926) AUPRC=0.1535 best_ep=27/30 beta=0.183 kl=2179.5 (24.4s)
+[17:54:34]   [A1b         ] ep_nll=0.1671 (ep_mse=0.1671, wm_end=0.2835, wm_ctr=0.3129) AUPRC=0.1596 best_ep=18/30 beta=0.408 kl=2077.6 (24.3s) | gamma_c_abs=0.1125, beta_c_abs=0.0799, gamma_t_abs=0.5097, beta_t_abs=0.4150, alpha_mean=0.5077
+[17:54:34] 
+--- [machine-2-4] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[17:54:59]   [A0          ] ep_nll=0.3418 (ep_mse=0.3424, wm_end=0.3449, wm_ctr=0.3590) AUPRC=0.3508 best_ep=30/30 beta=0.014 kl=4729.9 (24.7s)
+[17:55:25]   [A1b         ] ep_nll=0.3468 (ep_mse=0.3474, wm_end=0.3261, wm_ctr=0.3387) AUPRC=0.3557 best_ep=30/30 beta=0.004 kl=4818.1 (25.7s) | gamma_c_abs=0.0899, beta_c_abs=0.0936, gamma_t_abs=0.3363, beta_t_abs=0.2702, alpha_mean=0.4888
+[17:55:25] 
+--- [machine-2-6] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[17:55:54]   [A0          ] ep_nll=0.3576 (ep_mse=0.3581, wm_end=0.1728, wm_ctr=0.3537) AUPRC=0.3693 best_ep=29/30 beta=0.004 kl=3684.0 (29.3s)
+[17:56:19]   [A1b         ] ep_nll=0.3528 (ep_mse=0.3530, wm_end=0.1771, wm_ctr=0.3593) AUPRC=0.3647 best_ep=13/30 beta=0.241 kl=1763.0 (24.6s) | gamma_c_abs=0.1398, beta_c_abs=0.1359, gamma_t_abs=0.3813, beta_t_abs=0.3543, alpha_mean=0.4900
+[17:56:19] 
+--- [machine-2-8] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[17:56:44]   [A0          ] ep_nll=0.8382 (ep_mse=0.8389, wm_end=0.9397, wm_ctr=0.8614) AUPRC=0.8533 best_ep=30/30 beta=0.023 kl=3304.2 (24.6s)
+[17:57:09]   [A1b         ] ep_nll=0.8427 (ep_mse=0.8427, wm_end=0.9397, wm_ctr=0.8614) AUPRC=0.8570 best_ep=29/30 beta=0.035 kl=3543.6 (25.7s) | gamma_c_abs=0.3112, beta_c_abs=0.2800, gamma_t_abs=0.4795, beta_t_abs=0.2950, alpha_mean=0.4803
+[17:57:09] 
+--- [machine-3-1] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[17:57:30]   [A0          ] ep_nll=0.5514 (ep_mse=0.5520, wm_end=0.5098, wm_ctr=0.7770) AUPRC=0.5756 best_ep=10/30 beta=0.006 kl=8219.3 (20.6s)
+[17:58:02]   [A1b         ] ep_nll=0.5548 (ep_mse=0.5573, wm_end=0.5093, wm_ctr=0.7771) AUPRC=0.5789 best_ep=29/30 beta=0.032 kl=4769.6 (31.7s) | gamma_c_abs=0.1342, beta_c_abs=0.1119, gamma_t_abs=0.4740, beta_t_abs=0.5968, alpha_mean=0.4967
+[17:58:02] 
+--- [machine-3-11] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[17:58:32]   [A0          ] ep_nll=0.2376 (ep_mse=0.2374, wm_end=0.2828, wm_ctr=0.7729) AUPRC=0.2291 best_ep=29/30 beta=0.045 kl=4138.7 (29.7s)
+[17:58:50]   [A1b         ] ep_nll=0.2378 (ep_mse=0.2378, wm_end=0.2828, wm_ctr=0.7729) AUPRC=0.2296 best_ep=7/30 beta=0.000 kl=4521.7 (18.6s) | gamma_c_abs=0.1250, beta_c_abs=0.1334, gamma_t_abs=0.3127, beta_t_abs=0.2731, alpha_mean=0.4935
+[17:58:50] 
+--- [machine-3-3] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[17:59:15]   [A0          ] ep_nll=0.1074 (ep_mse=0.1062, wm_end=0.0740, wm_ctr=0.0843) AUPRC=0.1154 best_ep=30/30 beta=0.002 kl=2993.9 (24.6s)
+[17:59:41]   [A1b         ] ep_nll=0.0989 (ep_mse=0.0978, wm_end=0.0683, wm_ctr=0.0777) AUPRC=0.1055 best_ep=23/30 beta=0.002 kl=5777.8 (25.6s) | gamma_c_abs=0.0982, beta_c_abs=0.0696, gamma_t_abs=0.2170, beta_t_abs=0.1750, alpha_mean=0.5098
+[17:59:41] 
+--- [machine-3-5] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[18:00:05]   [A0          ] ep_nll=0.1197 (ep_mse=0.1198, wm_end=0.1471, wm_ctr=0.4164) AUPRC=0.1069 best_ep=24/30 beta=0.332 kl=761.0 (24.4s)
+[18:00:31]   [A1b         ] ep_nll=0.1201 (ep_mse=0.1201, wm_end=0.1474, wm_ctr=0.4165) AUPRC=0.1072 best_ep=28/30 beta=0.454 kl=1111.9 (25.7s) | gamma_c_abs=0.1222, beta_c_abs=0.0712, gamma_t_abs=0.3772, beta_t_abs=0.2081, alpha_mean=0.4957
+[18:00:31] 
+--- [machine-3-7] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[18:01:01]   [A0          ] ep_nll=0.4537 (ep_mse=0.4554, wm_end=0.4885, wm_ctr=0.7089) AUPRC=0.4708 best_ep=25/30 beta=0.447 kl=2106.9 (29.4s)
+[18:01:31]   [A1b         ] ep_nll=0.3620 (ep_mse=0.3621, wm_end=0.4461, wm_ctr=0.6130) AUPRC=0.3777 best_ep=30/30 beta=0.081 kl=4995.3 (30.6s) | gamma_c_abs=0.1762, beta_c_abs=0.1931, gamma_t_abs=0.3438, beta_t_abs=0.5952, alpha_mean=0.4933
+[18:01:31] 
+--- [machine-3-9] Stage 1 (reconstruction, cond=past, arms=['A0', 'A1b']) ---
+[18:01:57]   [A0          ] ep_nll=0.5205 (ep_mse=0.5213, wm_end=0.3037, wm_ctr=0.7319) AUPRC=0.5378 best_ep=15/30 beta=0.166 kl=4339.9 (25.4s)
+[18:02:28]   [A1b         ] ep_nll=0.5205 (ep_mse=0.5214, wm_end=0.3035, wm_ctr=0.7320) AUPRC=0.5380 best_ep=21/30 beta=0.889 kl=349.2 (31.1s) | gamma_c_abs=0.1443, beta_c_abs=0.1368, gamma_t_abs=0.5157, beta_t_abs=0.5320, alpha_mean=0.4868
+[18:02:28] 
+=== Stage 1 (streamvae/reconstruction) Verdict: ARM_SUBSET | Macro VUS-PR: {'A0': 0.36716361384677265, 'A1b': 0.3646254913685277} -> saved /content/tsad_work/04_experiments/exp_001_ts_sfa/results/stage1_streamvae_s1of2_results.json ===

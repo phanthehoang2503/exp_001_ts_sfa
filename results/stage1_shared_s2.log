@@ -1,0 +1,50 @@
+[18:20:54] EXP-001 stage=1 backbone=streamvae task=reconstruction cond=past device=cuda amp=True (torch.bfloat16) seed=42
+[18:20:54] Shard 2/3: 9 machines
+[18:20:54] Loaded SHARED bank 04_experiments/exp_001_ts_sfa/results/banks/shared_k64.pt (machines=28, e_bank=(64, 512), dist_scale=11.8961, provider=gemini, mock=False)
+[18:20:54] 
+--- [machine-1-3] Stage 1 (reconstruction, cond=past, arms=['A2', 'A2_temporal', 'A1a_temporal']) ---
+[18:21:36]   [A2          ] ep_nll=0.1586 (ep_mse=0.1616, wm_end=0.1512, wm_ctr=0.2954) AUPRC=0.1574 best_ep=29/30 beta=0.005 kl=4803.8 (42.6s) | gamma_c_abs=0.0092, beta_c_abs=0.0059, gamma_t_abs=0.1873, beta_t_abs=0.2592, alpha_mean=0.4930, norm_entropy=0.8267, test_norm_entropy=0.8435
+[18:22:15]   [A2_temporal ] ep_nll=0.1637 (ep_mse=0.1680, wm_end=0.1588, wm_ctr=0.3048) AUPRC=0.1622 best_ep=22/30 beta=0.005 kl=6273.3 (38.2s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.0813, beta_t_abs=0.1701, alpha_mean=0.5000, norm_entropy=0.8267, test_norm_entropy=0.8435
+[18:22:48]   [A1a_temporal] ep_nll=0.1528 (ep_mse=0.1559, wm_end=0.1487, wm_ctr=0.2889) AUPRC=0.1518 best_ep=15/30 beta=0.005 kl=3596.5 (32.9s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.2291, beta_t_abs=0.1091, alpha_mean=0.5000, norm_entropy=0.8267, test_norm_entropy=0.8435
+[18:22:48] 
+--- [machine-1-6] Stage 1 (reconstruction, cond=past, arms=['A2', 'A2_temporal', 'A1a_temporal']) ---
+[18:23:26]   [A2          ] ep_nll=0.8218 (ep_mse=0.8212, wm_end=0.7943, wm_ctr=0.8037) AUPRC=0.8365 best_ep=28/30 beta=0.004 kl=4773.4 (38.3s) | gamma_c_abs=0.0128, beta_c_abs=0.0057, gamma_t_abs=0.7102, beta_t_abs=0.3286, alpha_mean=0.5151, norm_entropy=0.8826, test_norm_entropy=0.2968
+[18:24:04]   [A2_temporal ] ep_nll=0.8284 (ep_mse=0.8276, wm_end=0.7931, wm_ctr=0.8031) AUPRC=0.8434 best_ep=23/30 beta=0.024 kl=6005.8 (38.0s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.3935, beta_t_abs=0.6457, alpha_mean=0.5000, norm_entropy=0.8826, test_norm_entropy=0.2968
+[18:24:34]   [A1a_temporal] ep_nll=0.8253 (ep_mse=0.8246, wm_end=0.7968, wm_ctr=0.8067) AUPRC=0.8401 best_ep=13/30 beta=0.017 kl=7506.5 (29.9s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.9656, beta_t_abs=0.9579, alpha_mean=0.5000, norm_entropy=0.8826, test_norm_entropy=0.2968
+[18:24:34] 
+--- [machine-2-1] Stage 1 (reconstruction, cond=past, arms=['A2', 'A2_temporal', 'A1a_temporal']) ---
+[18:25:13]   [A2          ] ep_nll=0.1895 (ep_mse=0.1886, wm_end=0.2641, wm_ctr=0.2897) AUPRC=0.1877 best_ep=30/30 beta=0.010 kl=6501.9 (39.0s) | gamma_c_abs=0.0150, beta_c_abs=0.0064, gamma_t_abs=0.4940, beta_t_abs=0.2968, alpha_mean=0.5170, norm_entropy=0.8997, test_norm_entropy=0.8886
+[18:25:52]   [A2_temporal ] ep_nll=0.1796 (ep_mse=0.1787, wm_end=0.2610, wm_ctr=0.2793) AUPRC=0.1778 best_ep=26/30 beta=0.135 kl=2502.1 (38.7s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=1.7081, beta_t_abs=1.6310, alpha_mean=0.5000, norm_entropy=0.8997, test_norm_entropy=0.8886
+[18:26:30]   [A1a_temporal] ep_nll=0.1856 (ep_mse=0.1844, wm_end=0.2610, wm_ctr=0.3138) AUPRC=0.1834 best_ep=26/30 beta=0.004 kl=7491.5 (37.9s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.2297, beta_t_abs=0.3068, alpha_mean=0.5000, norm_entropy=0.8997, test_norm_entropy=0.8886
+[18:26:30] 
+--- [machine-2-4] Stage 1 (reconstruction, cond=past, arms=['A2', 'A2_temporal', 'A1a_temporal']) ---
+[18:27:08]   [A2          ] ep_nll=0.3376 (ep_mse=0.3382, wm_end=0.3441, wm_ctr=0.3502) AUPRC=0.3475 best_ep=27/30 beta=0.009 kl=4585.5 (38.5s) | gamma_c_abs=0.0099, beta_c_abs=0.0054, gamma_t_abs=0.4002, beta_t_abs=0.1953, alpha_mean=0.4986, norm_entropy=0.8846, test_norm_entropy=0.8728
+[18:27:29]   [A2_temporal ] ep_nll=0.3451 (ep_mse=0.3452, wm_end=0.3685, wm_ctr=0.3680) AUPRC=0.3548 best_ep=5/30 beta=0.000 kl=3992.6 (20.8s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.0823, beta_t_abs=0.1371, alpha_mean=0.5000, norm_entropy=0.8846, test_norm_entropy=0.8728
+[18:28:07]   [A1a_temporal] ep_nll=0.3281 (ep_mse=0.3284, wm_end=0.3144, wm_ctr=0.3241) AUPRC=0.3375 best_ep=30/30 beta=0.007 kl=7429.9 (38.0s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.3190, beta_t_abs=0.1128, alpha_mean=0.5000, norm_entropy=0.8846, test_norm_entropy=0.8728
+[18:28:07] 
+--- [machine-2-7] Stage 1 (reconstruction, cond=past, arms=['A2', 'A2_temporal', 'A1a_temporal']) ---
+[18:28:46]   [A2          ] ep_nll=0.6952 (ep_mse=0.6955, wm_end=0.4223, wm_ctr=0.6120) AUPRC=0.8199 best_ep=29/30 beta=0.004 kl=9895.6 (38.3s) | gamma_c_abs=0.2087, beta_c_abs=0.1272, gamma_t_abs=0.3892, beta_t_abs=0.2671, alpha_mean=0.5151, norm_entropy=0.8387, test_norm_entropy=0.8586
+[18:29:24]   [A2_temporal ] ep_nll=0.6899 (ep_mse=0.6902, wm_end=0.4138, wm_ctr=0.6025) AUPRC=0.8116 best_ep=23/30 beta=0.005 kl=6772.7 (38.2s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=1.0610, beta_t_abs=0.2110, alpha_mean=0.5000, norm_entropy=0.8387, test_norm_entropy=0.8586
+[18:30:02]   [A1a_temporal] ep_nll=0.6862 (ep_mse=0.6864, wm_end=0.4157, wm_ctr=0.6077) AUPRC=0.8102 best_ep=27/30 beta=0.005 kl=5248.7 (37.5s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.9207, beta_t_abs=0.2939, alpha_mean=0.5000, norm_entropy=0.8387, test_norm_entropy=0.8586
+[18:30:02] 
+--- [machine-3-1] Stage 1 (reconstruction, cond=past, arms=['A2', 'A2_temporal', 'A1a_temporal']) ---
+[18:30:49]   [A2          ] ep_nll=0.5579 (ep_mse=0.5604, wm_end=0.5100, wm_ctr=0.7772) AUPRC=0.5823 best_ep=30/30 beta=0.352 kl=1171.9 (47.0s) | gamma_c_abs=0.0110, beta_c_abs=0.0051, gamma_t_abs=0.7339, beta_t_abs=0.8506, alpha_mean=0.4637, norm_entropy=0.8908, test_norm_entropy=0.7585
+[18:31:35]   [A2_temporal ] ep_nll=0.5469 (ep_mse=0.5494, wm_end=0.5087, wm_ctr=0.7767) AUPRC=0.5706 best_ep=30/30 beta=0.130 kl=2430.9 (46.6s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.3256, beta_t_abs=0.8303, alpha_mean=0.5000, norm_entropy=0.8908, test_norm_entropy=0.7585
+[18:32:13]   [A1a_temporal] ep_nll=0.5451 (ep_mse=0.5459, wm_end=0.5089, wm_ctr=0.7769) AUPRC=0.5690 best_ep=14/30 beta=0.015 kl=4770.0 (37.7s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.2262, beta_t_abs=0.7030, alpha_mean=0.5000, norm_entropy=0.8908, test_norm_entropy=0.7585
+[18:32:13] 
+--- [machine-3-2] Stage 1 (reconstruction, cond=past, arms=['A2', 'A2_temporal', 'A1a_temporal']) ---
+[18:32:52]   [A2          ] ep_nll=0.0737 (ep_mse=0.0735, wm_end=0.0748, wm_ctr=0.0728) AUPRC=0.0723 best_ep=30/30 beta=0.017 kl=8072.3 (38.5s) | gamma_c_abs=0.3785, beta_c_abs=0.1301, gamma_t_abs=1.5437, beta_t_abs=0.8620, alpha_mean=0.4737, norm_entropy=0.8750, test_norm_entropy=0.8997
+[18:33:27]   [A2_temporal ] ep_nll=0.0706 (ep_mse=0.0704, wm_end=0.0727, wm_ctr=0.0697) AUPRC=0.0692 best_ep=18/30 beta=0.058 kl=7087.6 (35.3s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=2.2516, beta_t_abs=1.3722, alpha_mean=0.5000, norm_entropy=0.8750, test_norm_entropy=0.8997
+[18:34:04]   [A1a_temporal] ep_nll=0.0678 (ep_mse=0.0674, wm_end=0.0760, wm_ctr=0.0713) AUPRC=0.0661 best_ep=30/30 beta=0.135 kl=4734.6 (37.2s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=3.1781, beta_t_abs=1.8934, alpha_mean=0.5000, norm_entropy=0.8750, test_norm_entropy=0.8997
+[18:34:04] 
+--- [machine-3-5] Stage 1 (reconstruction, cond=past, arms=['A2', 'A2_temporal', 'A1a_temporal']) ---
+[18:34:44]   [A2          ] ep_nll=0.1199 (ep_mse=0.1200, wm_end=0.1355, wm_ctr=0.3998) AUPRC=0.1071 best_ep=28/30 beta=0.038 kl=4499.2 (39.0s) | gamma_c_abs=0.0470, beta_c_abs=0.0234, gamma_t_abs=0.7891, beta_t_abs=0.1953, alpha_mean=0.5203, norm_entropy=0.8925, test_norm_entropy=0.3413
+[18:35:22]   [A2_temporal ] ep_nll=0.1178 (ep_mse=0.1178, wm_end=0.1355, wm_ctr=0.3995) AUPRC=0.1048 best_ep=30/30 beta=0.007 kl=3739.6 (38.2s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.1788, beta_t_abs=0.0435, alpha_mean=0.5000, norm_entropy=0.8925, test_norm_entropy=0.3413
+[18:35:57]   [A1a_temporal] ep_nll=0.1204 (ep_mse=0.1204, wm_end=0.1474, wm_ctr=0.4166) AUPRC=0.1076 best_ep=19/30 beta=0.010 kl=4541.1 (35.5s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.1750, beta_t_abs=0.2372, alpha_mean=0.5000, norm_entropy=0.8925, test_norm_entropy=0.3413
+[18:35:57] 
+--- [machine-3-8] Stage 1 (reconstruction, cond=past, arms=['A2', 'A2_temporal', 'A1a_temporal']) ---
+[18:36:44]   [A2          ] ep_nll=0.2426 (ep_mse=0.2387, wm_end=0.2668, wm_ctr=0.3942) AUPRC=0.2358 best_ep=30/30 beta=0.034 kl=6020.3 (46.8s) | gamma_c_abs=0.6750, beta_c_abs=0.6448, gamma_t_abs=0.4375, beta_t_abs=0.4806, alpha_mean=0.5665, norm_entropy=0.8840, test_norm_entropy=0.7435
+[18:37:31]   [A2_temporal ] ep_nll=0.2536 (ep_mse=0.2428, wm_end=0.2755, wm_ctr=0.4064) AUPRC=0.2466 best_ep=29/30 beta=0.352 kl=1006.0 (46.1s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.1817, beta_t_abs=0.1631, alpha_mean=0.5000, norm_entropy=0.8840, test_norm_entropy=0.7435
+[18:38:16]   [A1a_temporal] ep_nll=0.2344 (ep_mse=0.2293, wm_end=0.2636, wm_ctr=0.3883) AUPRC=0.2274 best_ep=29/30 beta=0.224 kl=1868.2 (45.8s) | gamma_c_abs=0.0000, beta_c_abs=0.0000, gamma_t_abs=0.2037, beta_t_abs=0.1197, alpha_mean=0.5000, norm_entropy=0.8840, test_norm_entropy=0.7435
+[18:38:16] 
+=== Stage 1 (streamvae/reconstruction) Verdict: ARM_SUBSET | Macro VUS-PR: {'A2': 0.3551867071295726, 'A2_temporal': 0.3550595789119735, 'A1a_temporal': 0.34953106572335035} -> saved /content/tsad_work/04_experiments/exp_001_ts_sfa/results/stage1_streamvae_shared_s2of3_results.json ===

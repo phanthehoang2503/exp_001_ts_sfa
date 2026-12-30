@@ -1,0 +1,67 @@
+# Config cho EXP-001: TS-SFA (Semantic-Guided Dual-Axis FiLM Forecasting AE)
+exp_id: EXP-001
+seed: 42
+
+data:
+  smd_root: "../../data/SMD_entities"
+  stage0_machines:
+    - "machine-1-1"
+    - "machine-1-2"
+    - "machine-2-1"
+  task: "reconstruction"  # reconstruction (default) | forecasting (for later)
+  cond_source: "past"     # past (zero-leak X[i-W:i]) | curr (diagnostic ablation)
+  win_size: 100
+  horizon: 16
+  train_stride: 4
+  eval_stride: 1
+  val_ratio: 0.2
+
+kmeans:
+  n_clusters: 64
+  pca_dim: 24
+  tau: 0.5
+  n_digest_points: 20
+
+llm:
+  provider: "gemini"  # gemini | openai_compat | template
+  gemini_model: "gemini-3.5-flash-lite"
+  openai_base_url: "http://localhost:11434/v1"
+  openai_model: "qwen2.5:7b"
+  clip_model: "openai/clip-vit-base-patch16"
+  temperature: 0.0
+  max_words: 40
+
+model:
+  latent_channels: 128
+  sfa_hidden: 256
+  text_dim: 512
+  sfa_mode: "adaptive"  # adaptive | channel | temporal | sum
+  zero_init_sfa: true
+  normalize_cond: true
+  align_loss_weight: 0.0
+  rec_loss_weight: 0.0
+
+training:
+  epochs: 30
+  batch_size: 256
+  lr: 1.0e-3
+  weight_decay: 1.0e-5
+  grad_clip: 5.0
+  patience: 8
+  use_amp: true
+  max_buffer: 10
+
+streamvae:
+  latent_dim: 64
+  hidden_dim: 256
+  train_stride: 10
+  batch_size: 128
+  epochs: 30
+  patience: 10
+  lr: 1.0e-3
+  weight_decay: 1.0e-5
+  grad_clip: 10.0
+  target_kl: 100.0
+  event_l1_weight: 1.0e-3
+  es_mode: "val_nll"     # val_nll (fixed early-stop bug) | val_loss (upstream exact)
+  sfa_gate_moe: false    # false = exact 0.00e+00 zero-init parity with vanilla STREAM-VAE

@@ -1,0 +1,21 @@
+[23:48:48] EXP-001 stage=0a task=reconstruction cond=past device=cpu amp=False (torch.float32) seed=42
+[23:48:48] 
+--- [machine-1-1] Stage 0a (reconstruction, 0-LLM Gate) ---
+[23:48:49]   [PCA-Error   ] VUS-PR=0.5005 AUPRC=0.4977 AUROC=0.8478
+[23:48:57]   [KMeans-Dist ] VUS-PR=0.4426 AUPRC=0.4424 H(w)=0.6940 scale=18.80
+[23:49:25]   [A0          ] VUS-PR=0.5438 (win_mean=0.5082) AUPRC=0.5397 AUROC=0.8806 best_ep=30/30 val=0.0400 (27.8s)
+[23:49:25]   [REF] STREAM-VAE endpoint_nll=0.5092 | center=0.6269
+[23:49:25] 
+--- [machine-1-2] Stage 0a (reconstruction, 0-LLM Gate) ---
+[23:49:25]   [PCA-Error   ] VUS-PR=0.1699 AUPRC=0.1723 AUROC=0.8654
+[23:49:26]   [KMeans-Dist ] VUS-PR=0.0266 AUPRC=0.0247 H(w)=0.8765 scale=14.51
+[23:49:47]   [A0          ] VUS-PR=0.2085 (win_mean=0.2577) AUPRC=0.2135 AUROC=0.8817 best_ep=30/30 val=0.0964 (20.7s)
+[23:49:47]   [REF] STREAM-VAE endpoint_nll=0.2299 | center=0.507
+[23:49:47] 
+--- [machine-2-1] Stage 0a (reconstruction, 0-LLM Gate) ---
+[23:49:47]   [PCA-Error   ] VUS-PR=0.1571 AUPRC=0.1516 AUROC=0.6474
+[23:49:48]   [KMeans-Dist ] VUS-PR=0.1948 AUPRC=0.1980 H(w)=0.8620 scale=18.53
+[23:50:11]   [A0          ] VUS-PR=0.1881 (win_mean=0.2069) AUPRC=0.1852 AUROC=0.6728 best_ep=30/30 val=0.2066 (22.7s)
+[23:50:11]   [REF] STREAM-VAE endpoint_nll=0.1992 | center=0.2828
+[23:50:11] 
+=== Stage 0a (reconstruction) Macro VUS-PR: {'PCA-Error': 0.27582412324979627, 'KMeans-Dist': 0.22134894257855212, 'A0': 0.3134474925709077} -> saved D:\Projects\AIC_prj\TSAD_AIC\04_experiments\exp_001_ts_sfa\results\stage0a_results.json ===

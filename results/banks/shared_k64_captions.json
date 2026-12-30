@@ -1,0 +1,962 @@
+[
+  {
+    "cluster": 0,
+    "caption": "The system exhibits a downward trend with moderate volatility and a dominant period of 50.0 units, involving 4 active channels and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -1.0927,
+      "mean_abs_slope": 0.2053,
+      "volatility": 0.5595,
+      "dominant_period": 50.0,
+      "fft_peak_share": 0.0611,
+      "active_channels": 4,
+      "total_channels": 38,
+      "mean_abs_corr": 0.322
+    },
+    "count": 403
+  },
+  {
+    "cluster": 1,
+    "caption": "The system displays an upward trend with low volatility and a dominant period of 100.0 units, featuring 2 active channels and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 3.1295,
+      "mean_abs_slope": 0.4362,
+      "volatility": 0.3923,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.1096,
+      "active_channels": 2,
+      "total_channels": 38,
+      "mean_abs_corr": 0.4685
+    },
+    "count": 1590
+  },
+  {
+    "cluster": 2,
+    "caption": "The system shows a strong downward trend with moderate volatility and a dominant period of 100.0 units, with 8 active channels and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -2.3943,
+      "mean_abs_slope": 0.3714,
+      "volatility": 0.5488,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0928,
+      "active_channels": 8,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3946
+    },
+    "count": 2429
+  },
+  {
+    "cluster": 3,
+    "caption": "The system maintains a stable trend with moderate volatility and a short dominant period of 5.0 units, driven by 13 active channels and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.135,
+      "mean_abs_slope": 0.0973,
+      "volatility": 0.6079,
+      "dominant_period": 5.0,
+      "fft_peak_share": 0.0647,
+      "active_channels": 13,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2292
+    },
+    "count": 1122
+  },
+  {
+    "cluster": 4,
+    "caption": "The system exhibits a slight downward trend with moderate volatility and a long dominant period of 100.0 units, with 2 active channels and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.4864,
+      "mean_abs_slope": 0.1802,
+      "volatility": 0.5371,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0688,
+      "active_channels": 2,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3301
+    },
+    "count": 1279
+  },
+  {
+    "cluster": 5,
+    "caption": "The system remains relatively stable with low volatility and a fast dominant period of 2.0 units, involving only 1 active channel and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 0.4335,
+      "mean_abs_slope": 0.0878,
+      "volatility": 0.3144,
+      "dominant_period": 2.0,
+      "fft_peak_share": 0.0417,
+      "active_channels": 1,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2426
+    },
+    "count": 2601
+  },
+  {
+    "cluster": 6,
+    "caption": "The system shows a slight downward trend with moderate volatility and a 50.0-unit dominant period, featuring 12 active channels and low cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.284,
+      "mean_abs_slope": 0.2133,
+      "volatility": 0.6416,
+      "dominant_period": 50.0,
+      "fft_peak_share": 0.0416,
+      "active_channels": 12,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2099
+    },
+    "count": 1113
+  },
+  {
+    "cluster": 7,
+    "caption": "The system displays a pronounced downward trend with low volatility and a dominant period of 100.0 units, accompanied by 4 active channels and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -2.7108,
+      "mean_abs_slope": 0.3511,
+      "volatility": 0.3687,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0731,
+      "active_channels": 4,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2909
+    },
+    "count": 2126
+  },
+  {
+    "cluster": 8,
+    "caption": "The system exhibits a stable trend with moderate volatility and a dominant period of 100.0 units, characterized by 5 active channels and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.2327,
+      "mean_abs_slope": 0.1456,
+      "volatility": 0.6765,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0936,
+      "active_channels": 5,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2629
+    },
+    "count": 446
+  },
+  {
+    "cluster": 9,
+    "caption": "The system shows a flat trend with moderate volatility and a rapid dominant period of 2.0 units, featuring 10 active channels and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.0787,
+      "mean_abs_slope": 0.0735,
+      "volatility": 0.6416,
+      "dominant_period": 2.0,
+      "fft_peak_share": 0.0478,
+      "active_channels": 10,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2045
+    },
+    "count": 1196
+  },
+  {
+    "cluster": 10,
+    "caption": "The system experiences a sharp upward trend with very high volatility and a dominant period of 100.0 units, driven by 18 active channels and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 4.2839,
+      "mean_abs_slope": 0.6186,
+      "volatility": 2.0564,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.1314,
+      "active_channels": 18,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2012
+    },
+    "count": 123
+  },
+  {
+    "cluster": 11,
+    "caption": "The system displays a stable trend with high volatility and a dominant period of 20.0 units, involving 6 active channels and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 0.0943,
+      "mean_abs_slope": 0.0926,
+      "volatility": 0.8367,
+      "dominant_period": 20.0,
+      "fft_peak_share": 0.0417,
+      "active_channels": 6,
+      "total_channels": 38,
+      "mean_abs_corr": 0.1799
+    },
+    "count": 1076
+  },
+  {
+    "cluster": 12,
+    "caption": "The system maintains a flat trend with moderate volatility and a dominant period of 100.0 units, driven by 2 active channels and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.42,
+      "mean_abs_slope": 0.0543,
+      "volatility": 0.5516,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0344,
+      "active_channels": 2,
+      "total_channels": 38,
+      "mean_abs_corr": 0.21
+    },
+    "count": 1748
+  },
+  {
+    "cluster": 13,
+    "caption": "The system shows a slight upward trend with moderate volatility and a rapid dominant period of 2.0 units, featuring 1 active channel and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 0.7844,
+      "mean_abs_slope": 0.1139,
+      "volatility": 0.471,
+      "dominant_period": 2.0,
+      "fft_peak_share": 0.0462,
+      "active_channels": 1,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3037
+    },
+    "count": 942
+  },
+  {
+    "cluster": 14,
+    "caption": "The system exhibits a steep upward trend with moderate volatility and a dominant period of 100.0 units, involving 12 active channels and strong cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 8.8403,
+      "mean_abs_slope": 1.192,
+      "volatility": 0.6468,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.1573,
+      "active_channels": 12,
+      "total_channels": 38,
+      "mean_abs_corr": 0.5398
+    },
+    "count": 1097
+  },
+  {
+    "cluster": 15,
+    "caption": "The system shows a downward trend with high volatility and a dominant period of 33.3 units, driven by 23 active channels and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -1.19,
+      "mean_abs_slope": 0.1996,
+      "volatility": 1.0335,
+      "dominant_period": 33.33,
+      "fft_peak_share": 0.0343,
+      "active_channels": 23,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3171
+    },
+    "count": 228
+  },
+  {
+    "cluster": 16,
+    "caption": "Digest 0 shows a downward trend with moderate volatility, a 100-period dominant cycle, 8 active channels, and moderate cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": -2.0293,
+      "mean_abs_slope": 0.498,
+      "volatility": 1.6159,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0381,
+      "active_channels": 8,
+      "total_channels": 38,
+      "mean_abs_corr": 0.343
+    },
+    "count": 65
+  },
+  {
+    "cluster": 17,
+    "caption": "Digest 1 exhibits a stable flat trend, low volatility, a 33-period cycle, 15 active channels, and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.1118,
+      "mean_abs_slope": 0.1819,
+      "volatility": 0.5806,
+      "dominant_period": 33.33,
+      "fft_peak_share": 0.0421,
+      "active_channels": 15,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2876
+    },
+    "count": 1564
+  },
+  {
+    "cluster": 18,
+    "caption": "Digest 2 features a strong upward trend with moderate volatility, a 100-period cycle, 17 active channels, and moderate cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": 10.2832,
+      "mean_abs_slope": 1.5276,
+      "volatility": 1.0457,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.222,
+      "active_channels": 17,
+      "total_channels": 38,
+      "mean_abs_corr": 0.4707
+    },
+    "count": 310
+  },
+  {
+    "cluster": 19,
+    "caption": "Digest 3 displays a downward trend, low volatility, a 100-period dominant cycle, 9 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -4.3273,
+      "mean_abs_slope": 0.6158,
+      "volatility": 0.6608,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0793,
+      "active_channels": 9,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3752
+    },
+    "count": 967
+  },
+  {
+    "cluster": 20,
+    "caption": "Digest 4 shows a slight upward trend, low volatility, a 100-period cycle, 7 active channels, and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 1.6352,
+      "mean_abs_slope": 0.2147,
+      "volatility": 0.5384,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0562,
+      "active_channels": 7,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2146
+    },
+    "count": 1577
+  },
+  {
+    "cluster": 21,
+    "caption": "Digest 5 exhibits a flat trend, low volatility, a 10-period short cycle, 9 active channels, and weak cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": -0.2054,
+      "mean_abs_slope": 0.0575,
+      "volatility": 0.6226,
+      "dominant_period": 10.0,
+      "fft_peak_share": 0.0575,
+      "active_channels": 9,
+      "total_channels": 38,
+      "mean_abs_corr": 0.21
+    },
+    "count": 2110
+  },
+  {
+    "cluster": 22,
+    "caption": "Digest 6 features a sharp upward trend, moderate volatility, a 100-period cycle, 26 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 10.8088,
+      "mean_abs_slope": 1.34,
+      "volatility": 1.0626,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.1401,
+      "active_channels": 26,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3841
+    },
+    "count": 526
+  },
+  {
+    "cluster": 23,
+    "caption": "Digest 7 displays a stable flat trend, low volatility, a 33-period cycle, 4 active channels, and moderate cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": -0.656,
+      "mean_abs_slope": 0.1061,
+      "volatility": 0.4504,
+      "dominant_period": 33.33,
+      "fft_peak_share": 0.0523,
+      "active_channels": 4,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3174
+    },
+    "count": 1249
+  },
+  {
+    "cluster": 24,
+    "caption": "Digest 8 shows a downward trend with high volatility, a short 5-period cycle, 25 active channels, and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -1.5096,
+      "mean_abs_slope": 0.2538,
+      "volatility": 1.1486,
+      "dominant_period": 5.0,
+      "fft_peak_share": 0.0544,
+      "active_channels": 25,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2491
+    },
+    "count": 748
+  },
+  {
+    "cluster": 25,
+    "caption": "Digest 9 exhibits a slight upward trend, low volatility, a 50-period cycle, 10 active channels, and weak cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": 1.2403,
+      "mean_abs_slope": 0.1981,
+      "volatility": 0.6393,
+      "dominant_period": 50.0,
+      "fft_peak_share": 0.0359,
+      "active_channels": 10,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2199
+    },
+    "count": 1227
+  },
+  {
+    "cluster": 26,
+    "caption": "Digest 10 features a stable trend with moderate volatility, a 100-period cycle, 17 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.0533,
+      "mean_abs_slope": 0.0911,
+      "volatility": 0.7436,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0607,
+      "active_channels": 17,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3145
+    },
+    "count": 514
+  },
+  {
+    "cluster": 27,
+    "caption": "Digest 11 displays a flat trend, low volatility, a short 5-period cycle, 7 active channels, and moderate cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": -0.6556,
+      "mean_abs_slope": 0.1399,
+      "volatility": 0.4434,
+      "dominant_period": 5.0,
+      "fft_peak_share": 0.0508,
+      "active_channels": 7,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2984
+    },
+    "count": 2377
+  },
+  {
+    "cluster": 28,
+    "caption": "Digest 12 shows a flat trend, low volatility, a 25-period cycle, 6 active channels, and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.4735,
+      "mean_abs_slope": 0.1424,
+      "volatility": 0.4448,
+      "dominant_period": 25.0,
+      "fft_peak_share": 0.0389,
+      "active_channels": 6,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2039
+    },
+    "count": 1780
+  },
+  {
+    "cluster": 29,
+    "caption": "Digest 13 exhibits a flat trend with high volatility, a 100-period cycle, 10 active channels, and weak cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": -0.4999,
+      "mean_abs_slope": 0.6939,
+      "volatility": 1.0722,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0659,
+      "active_channels": 10,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2674
+    },
+    "count": 183
+  },
+  {
+    "cluster": 30,
+    "caption": "Digest 14 features a sharp transient spike with very high volatility, a 100-period cycle, 12 active channels, and strong cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.0508,
+      "mean_abs_slope": 0.8207,
+      "volatility": 1.6778,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.1003,
+      "active_channels": 12,
+      "total_channels": 38,
+      "mean_abs_corr": 0.4453
+    },
+    "count": 118
+  },
+  {
+    "cluster": 31,
+    "caption": "Digest 15 displays a flat trend, low volatility, a short 5-period cycle, 8 active channels, and weak cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": -0.1691,
+      "mean_abs_slope": 0.0513,
+      "volatility": 0.612,
+      "dominant_period": 5.0,
+      "fft_peak_share": 0.0861,
+      "active_channels": 8,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2453
+    },
+    "count": 4051
+  },
+  {
+    "cluster": 32,
+    "caption": "The system exhibits a slight downward trend with a long dominant period of 100.0, low volatility, 6 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.3488,
+      "mean_abs_slope": 0.0819,
+      "volatility": 0.9183,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0294,
+      "active_channels": 6,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2494
+    },
+    "count": 1314
+  },
+  {
+    "cluster": 33,
+    "caption": "The system displays a sharp downward trend, high volatility, a 100.0 dominant period, 18 active channels, and strong cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.8106,
+      "mean_abs_slope": 0.559,
+      "volatility": 1.5494,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0854,
+      "active_channels": 18,
+      "total_channels": 38,
+      "mean_abs_corr": 0.4058
+    },
+    "count": 160
+  },
+  {
+    "cluster": 34,
+    "caption": "The system shows a moderate upward trend, a 25.0 dominant period, moderate volatility, 11 active channels, and low cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 0.5162,
+      "mean_abs_slope": 0.2465,
+      "volatility": 1.0454,
+      "dominant_period": 25.0,
+      "fft_peak_share": 0.0446,
+      "active_channels": 11,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2192
+    },
+    "count": 559
+  },
+  {
+    "cluster": 35,
+    "caption": "The system features a slow downward trend, high periodicity of 100.0, low volatility, 3 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.7591,
+      "mean_abs_slope": 0.1153,
+      "volatility": 0.3733,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0367,
+      "active_channels": 3,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3183
+    },
+    "count": 2153
+  },
+  {
+    "cluster": 36,
+    "caption": "The system presents a gradual downward trend, a short dominant period of 2.0, low volatility, 7 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.6972,
+      "mean_abs_slope": 0.1284,
+      "volatility": 0.4582,
+      "dominant_period": 2.0,
+      "fft_peak_share": 0.0494,
+      "active_channels": 7,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3034
+    },
+    "count": 1117
+  },
+  {
+    "cluster": 37,
+    "caption": "The system has a stable trend, a 10.0 dominant period, moderate volatility, 9 active channels, and low cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 0.0371,
+      "mean_abs_slope": 0.0912,
+      "volatility": 0.6001,
+      "dominant_period": 10.0,
+      "fft_peak_share": 0.0589,
+      "active_channels": 9,
+      "total_channels": 38,
+      "mean_abs_corr": 0.226
+    },
+    "count": 1888
+  },
+  {
+    "cluster": 38,
+    "caption": "The system shows a steady downward trend, a 2.0 dominant period, moderate volatility, 6 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.9234,
+      "mean_abs_slope": 0.1452,
+      "volatility": 0.7739,
+      "dominant_period": 2.0,
+      "fft_peak_share": 0.0511,
+      "active_channels": 6,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3237
+    },
+    "count": 748
+  },
+  {
+    "cluster": 39,
+    "caption": "The system exhibits a strong downward trend, a 100.0 dominant period, moderate volatility, 4 active channels, and low cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -1.2942,
+      "mean_abs_slope": 0.2451,
+      "volatility": 0.5441,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0498,
+      "active_channels": 4,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2202
+    },
+    "count": 1220
+  },
+  {
+    "cluster": 40,
+    "caption": "The system demonstrates a strong upward trend, high volatility with a 100.0 dominant period, 17 active channels, and strong cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 5.0046,
+      "mean_abs_slope": 1.2124,
+      "volatility": 1.851,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0916,
+      "active_channels": 17,
+      "total_channels": 38,
+      "mean_abs_corr": 0.4087
+    },
+    "count": 80
+  },
+  {
+    "cluster": 41,
+    "caption": "The system shows a steady upward trend, a short 2.0 dominant period, moderate volatility, 7 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 1.248,
+      "mean_abs_slope": 0.2243,
+      "volatility": 0.6685,
+      "dominant_period": 2.0,
+      "fft_peak_share": 0.0706,
+      "active_channels": 7,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3532
+    },
+    "count": 352
+  },
+  {
+    "cluster": 42,
+    "caption": "The system displays a severe downward trend, a 50.0 dominant period, very high volatility, 10 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -8.1643,
+      "mean_abs_slope": 1.0469,
+      "volatility": 3.0557,
+      "dominant_period": 50.0,
+      "fft_peak_share": 0.114,
+      "active_channels": 10,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3138
+    },
+    "count": 33
+  },
+  {
+    "cluster": 43,
+    "caption": "The system features a downward trend, a 10.0 dominant period, high volatility, 12 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -1.2784,
+      "mean_abs_slope": 0.3112,
+      "volatility": 1.048,
+      "dominant_period": 10.0,
+      "fft_peak_share": 0.0552,
+      "active_channels": 12,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3402
+    },
+    "count": 1422
+  },
+  {
+    "cluster": 44,
+    "caption": "The system exhibits a downward trend, a 100.0 dominant period, moderate volatility, 5 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -1.3019,
+      "mean_abs_slope": 0.1601,
+      "volatility": 0.7166,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0524,
+      "active_channels": 5,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3258
+    },
+    "count": 443
+  },
+  {
+    "cluster": 45,
+    "caption": "The system shows a sharp downward trend, a 100.0 dominant period, moderate volatility, 6 active channels, and strong cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -1.6414,
+      "mean_abs_slope": 0.3207,
+      "volatility": 0.544,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.074,
+      "active_channels": 6,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3696
+    },
+    "count": 174
+  },
+  {
+    "cluster": 46,
+    "caption": "The system presents a slight upward trend, a 50.0 dominant period, moderate volatility, 2 active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 0.9536,
+      "mean_abs_slope": 0.1448,
+      "volatility": 0.6364,
+      "dominant_period": 50.0,
+      "fft_peak_share": 0.0496,
+      "active_channels": 2,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3265
+    },
+    "count": 1856
+  },
+  {
+    "cluster": 47,
+    "caption": "The system displays a steep downward trend, a 100.0 dominant period, high volatility, 18 active channels, and strong cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -7.2051,
+      "mean_abs_slope": 0.9164,
+      "volatility": 1.0069,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.1517,
+      "active_channels": 18,
+      "total_channels": 38,
+      "mean_abs_corr": 0.45
+    },
+    "count": 629
+  },
+  {
+    "cluster": 48,
+    "caption": "This regime exhibits a stable upward trend with low volatility, a long dominant period of 100, moderate channel activity, and weak cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": 0.1154,
+      "mean_abs_slope": 0.1479,
+      "volatility": 0.7667,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0487,
+      "active_channels": 6,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2463
+    },
+    "count": 470
+  },
+  {
+    "cluster": 49,
+    "caption": "This regime displays a downward trend with high volatility, a medium dominant period of 50, high channel activity, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.1505,
+      "mean_abs_slope": 0.1757,
+      "volatility": 1.3083,
+      "dominant_period": 50.0,
+      "fft_peak_share": 0.071,
+      "active_channels": 20,
+      "total_channels": 38,
+      "mean_abs_corr": 0.272
+    },
+    "count": 203
+  },
+  {
+    "cluster": 50,
+    "caption": "This regime shows a strong negative trend with low volatility, rapid short-term periodicity, minimal active channels, and weak cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": -0.3496,
+      "mean_abs_slope": 0.102,
+      "volatility": 0.4989,
+      "dominant_period": 7.69,
+      "fft_peak_share": 0.0548,
+      "active_channels": 2,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2367
+    },
+    "count": 1981
+  },
+  {
+    "cluster": 51,
+    "caption": "This regime features a sharp upward trend with low volatility, ultra-short periodicity, moderate channel activity, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 1.0519,
+      "mean_abs_slope": 0.1455,
+      "volatility": 0.6521,
+      "dominant_period": 2.0,
+      "fft_peak_share": 0.0611,
+      "active_channels": 6,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3362
+    },
+    "count": 1035
+  },
+  {
+    "cluster": 52,
+    "caption": "This regime presents an upward trend with moderate volatility, a 33-step dominant period, high channel activity, and low cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": 0.5042,
+      "mean_abs_slope": 0.2255,
+      "volatility": 0.5197,
+      "dominant_period": 33.33,
+      "fft_peak_share": 0.0467,
+      "active_channels": 14,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2035
+    },
+    "count": 1032
+  },
+  {
+    "cluster": 53,
+    "caption": "This regime maintains a slight upward trend with very low volatility, a 17-step period, sparse active channels, and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 0.3323,
+      "mean_abs_slope": 0.0785,
+      "volatility": 0.3583,
+      "dominant_period": 16.67,
+      "fft_peak_share": 0.0391,
+      "active_channels": 1,
+      "total_channels": 38,
+      "mean_abs_corr": 0.1906
+    },
+    "count": 1674
+  },
+  {
+    "cluster": 54,
+    "caption": "This regime undergoes a steep downward trend with high volatility, a 100-step period, moderate channel activity, and weak cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": -0.833,
+      "mean_abs_slope": 0.3686,
+      "volatility": 2.0007,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0443,
+      "active_channels": 9,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2228
+    },
+    "count": 77
+  },
+  {
+    "cluster": 55,
+    "caption": "This regime demonstrates a mild upward trend with low volatility, a 100-step period, few active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 0.1344,
+      "mean_abs_slope": 0.0896,
+      "volatility": 0.6358,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0809,
+      "active_channels": 4,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3078
+    },
+    "count": 1480
+  },
+  {
+    "cluster": 56,
+    "caption": "This regime exhibits a strong upward trend with low volatility, a 100-step period, moderate channel activity, and moderate cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": 1.1133,
+      "mean_abs_slope": 0.1524,
+      "volatility": 0.8659,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0509,
+      "active_channels": 8,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2787
+    },
+    "count": 250
+  },
+  {
+    "cluster": 57,
+    "caption": "This regime shows a sharp downward trend with moderate volatility, a 5-step short period, few active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.9446,
+      "mean_abs_slope": 0.2157,
+      "volatility": 0.6517,
+      "dominant_period": 5.0,
+      "fft_peak_share": 0.0519,
+      "active_channels": 4,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2766
+    },
+    "count": 1087
+  },
+  {
+    "cluster": 58,
+    "caption": "This regime features an extreme upward trend with moderate volatility, a 100-step period, moderate channel activity, and strong cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": 5.2182,
+      "mean_abs_slope": 0.7616,
+      "volatility": 0.5932,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.1032,
+      "active_channels": 6,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3985
+    },
+    "count": 1195
+  },
+  {
+    "cluster": 59,
+    "caption": "This regime presents a strong downward trend with low volatility, a 100-step period, sparse active channels, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.9933,
+      "mean_abs_slope": 0.1847,
+      "volatility": 0.5039,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0406,
+      "active_channels": 4,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3059
+    },
+    "count": 1068
+  },
+  {
+    "cluster": 60,
+    "caption": "This regime maintains a flat trend with low volatility, a 20-step period, high channel activity, and moderate cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": -0.0789,
+      "mean_abs_slope": 0.1343,
+      "volatility": 0.5501,
+      "dominant_period": 20.0,
+      "fft_peak_share": 0.0399,
+      "active_channels": 14,
+      "total_channels": 38,
+      "mean_abs_corr": 0.33
+    },
+    "count": 1866
+  },
+  {
+    "cluster": 61,
+    "caption": "This regime undergoes a steep downward trend with moderate volatility, a 5-step short period, high channel activity, and moderate cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -2.2235,
+      "mean_abs_slope": 0.2973,
+      "volatility": 0.6439,
+      "dominant_period": 5.0,
+      "fft_peak_share": 0.0774,
+      "active_channels": 14,
+      "total_channels": 38,
+      "mean_abs_corr": 0.3386
+    },
+    "count": 1210
+  },
+  {
+    "cluster": 62,
+    "caption": "This regime demonstrates a stable flat trend with very low volatility, a 100-step period, sparse active channels, and weak cross-channel correlation.",
+    "stats": {
+      "signed_pc1_slope": 0.0279,
+      "mean_abs_slope": 0.122,
+      "volatility": 0.3967,
+      "dominant_period": 100.0,
+      "fft_peak_share": 0.0621,
+      "active_channels": 5,
+      "total_channels": 38,
+      "mean_abs_corr": 0.253
+    },
+    "count": 1382
+  },
+  {
+    "cluster": 63,
+    "caption": "This regime exhibits a moderate downward trend with low volatility, a 5-step short period, moderate channel activity, and weak cross-channel coupling.",
+    "stats": {
+      "signed_pc1_slope": -0.2988,
+      "mean_abs_slope": 0.0995,
+      "volatility": 0.499,
+      "dominant_period": 5.0,
+      "fft_peak_share": 0.0498,
+      "active_channels": 8,
+      "total_channels": 38,
+      "mean_abs_corr": 0.2093
+    },
+    "count": 1532
+  }
+]

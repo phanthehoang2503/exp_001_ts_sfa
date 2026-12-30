@@ -1,0 +1,27 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Secrets / local env
+.env
+*.env
+.env.*
+
+# Large binary weights / precomputed CLIP banks / data arrays
+*.pt
+*.pth
+*.ckpt
+*.npz
+*.npy
+results/banks/*.pt
+
+# Duplicate / temp Excel files
+exp_001_ts_sfa_results_v2.xlsx
+~$*
+
+# OS junk
+.DS_Store
+Thumbs.db
