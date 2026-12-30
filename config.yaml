@@ -65,3 +65,34 @@ streamvae:
   event_l1_weight: 1.0e-3
   es_mode: "val_nll"     # val_nll (fixed early-stop bug) | val_loss (upstream exact)
   sfa_gate_moe: false    # false = exact 0.00e+00 zero-init parity with vanilla STREAM-VAE
+
+crossad:
+  win_size: 192
+  patch_len: 6
+  ms_kernels: [32, 16, 8, 4, 2]
+  ms_method: "average_pooling"
+  d_model: 128
+  d_ff: null
+  e_layers: 2
+  d_layers: 2
+  m_layers: 2
+  n_heads: 4
+  attn_dropout: 0.1
+  proj_dropout: 0.1
+  ff_dropout: 0.1
+  norm: "layernorm"
+  activation: "gelu"
+  topk: 10
+  n_query: 5
+  query_len: 5
+  bank_size: 32
+  decay: 0.95
+  epsilon: 1.0e-5
+  train_stride: 10
+  batch_size: 64
+  eval_batch_size: 128
+  epochs: 20
+  patience: 5
+  lr: 1.0e-4
+  weight_decay: 1.0e-5
+  grad_clip: 5.0
