@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Blind-backbone (50-80 epochs) + post-decoder Dual B2 Multiplicative Gate eval.
 
-Evaluates 5 text-blind backbones (PCA_Error, WinPCA_AE, ConvTSAE_recon, STREAM-VAE,
-MSCAD) on BOTH PSM and SMD 28/28 with strict chronological 80/20 zero-leak splits,
+Evaluates 6 text-blind backbones (PCA_Error, WinPCA_AE, ConvTSAE_recon, STREAM-VAE,
+MSCAD, CrossAD) on BOTH PSM and SMD 28/28 with strict chronological 80/20 zero-leak splits,
 UNCLIPPED Z_base calibration, and 14 pre-registered gate arms comparing:
   - raw (no gate)
   - B2(TS_Block_kNN5) (pure numeric 200-step block control, 0 text/VLM)
@@ -29,6 +29,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import yaml
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 from torch.distributions import Normal
@@ -52,6 +53,7 @@ from probe_smd_cure import (
 )
 from run_multidataset import _resolve_data_root, load_psm
 from src.backbones.conv_ae import ConvTSAE
+from src.backbones.crossad_sfa import CrossADSFA
 from src.backbones.mscad_sfa import MSCADSFA
 from src.backbones.streamvae_sfa import (
     StreamVAESFA,
@@ -489,8 +491,8 @@ def _train_mscad(
     t0 = time.perf_counter()
     use_amp = device.type == "cuda"
     amp_dtype = torch.bfloat16 if (use_amp and torch.cuda.is_bf16_supported()) else torch.float16
-    batch_size = 512 if device.type == "cuda" else 64
-    eval_bs = 1024 if device.type == "cuda" else 128
+    batch_size = 1024 if device.type == "cuda" else 64
+    eval_bs = 2048 if device.type == "cuda" else 128
     n_ch = tr_fit.shape[1]
 
     tr_s = torch.from_numpy(np.ascontiguousarray(tr_fit, dtype=np.float32)).to(device)
@@ -619,6 +621,115 @@ def _train_mscad(
     }
 
 
+def _train_crossad(
+    tr_fit: np.ndarray,
+    tr_cal: np.ndarray,
+    te_n: np.ndarray,
+    device: torch.device,
+    seed: int,
+    epochs: int,
+    patience: int,
+    train_stride: int,
+    batch_size: int,
+    eval_stride: int = 1,
+) -> dict[str, Any]:
+    """Text-blind CrossAD with the config.yaml architecture; primary score is the window-endpoint MSE."""
+    _set_seed(seed)
+    t0 = time.perf_counter()
+    cfg = yaml.safe_load((HERE / "config.yaml").read_text(encoding="utf-8"))["crossad"]
+    use_amp = device.type == "cuda"
+    amp_dtype = torch.bfloat16 if (use_amp and torch.cuda.is_bf16_supported()) else torch.float16
+    win_size = int(cfg["win_size"])
+    eval_bs = 512 if device.type == "cuda" else 32
+
+    tr_s = torch.from_numpy(np.ascontiguousarray(tr_fit, dtype=np.float32)).to(device)
+    ca_s = torch.from_numpy(np.ascontiguousarray(tr_cal, dtype=np.float32)).to(device)
+    te_s = torch.from_numpy(np.ascontiguousarray(te_n, dtype=np.float32)).to(device)
+    tr_ws = torch.arange(0, len(tr_fit) - win_size + 1, train_stride, device=device)
+    ca_ws = torch.arange(0, len(tr_cal) - win_size + 1, train_stride, device=device)
+    w_offs = torch.arange(win_size, device=device)
+
+    arch_keys = (
+        "patch_len", "ms_kernels", "ms_method", "d_model", "d_ff", "e_layers", "d_layers", "m_layers", "n_heads",
+        "attn_dropout", "proj_dropout", "ff_dropout", "norm", "activation", "topk", "n_query", "query_len",
+        "bank_size", "decay", "epsilon",
+    )
+    model = CrossADSFA(win_size=win_size, cond_dim=None, **{k: cfg[k] for k in arch_keys}).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=float(cfg["lr"]), weight_decay=float(cfg["weight_decay"]))
+    scaler = torch.amp.GradScaler("cuda", enabled=(use_amp and amp_dtype == torch.float16))
+    gen = torch.Generator(device=device).manual_seed(seed)
+
+    best_val = float("inf")
+    best_ep = 0
+    best_state = copy.deepcopy(model.state_dict())
+    bad = 0
+    for ep in range(1, epochs + 1):
+        model.train()
+        perm = torch.randperm(len(tr_ws), generator=gen, device=device)
+        for st in range(0, len(perm), batch_size):
+            xb = tr_s[tr_ws[perm[st : st + batch_size]].unsqueeze(1) + w_offs.unsqueeze(0)]
+            opt.zero_grad(set_to_none=True)
+            with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
+                loss = model(xb)["recon_loss"]
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)
+            nn.utils.clip_grad_norm_(model.parameters(), float(cfg["grad_clip"]))
+            scaler.step(opt)
+            scaler.update()
+
+        model.eval()
+        va_sum = torch.zeros(1, device=device)
+        with torch.inference_mode():
+            for st in range(0, len(ca_ws), eval_bs):
+                ws = ca_ws[st : st + eval_bs]
+                with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
+                    vloss = model(ca_s[ws.unsqueeze(1) + w_offs.unsqueeze(0)])["recon_loss"]
+                va_sum += vloss.float() * len(ws)
+        val_loss = float((va_sum / max(len(ca_ws), 1)).item())
+        if not math.isfinite(val_loss):
+            raise RuntimeError(f"[CrossAD] Non-finite val_loss at ep {ep}")
+        if val_loss < best_val - 1e-6:
+            best_val, best_ep, bad = val_loss, ep, 0
+            best_state = copy.deepcopy(model.state_dict())
+        else:
+            bad += 1
+            if bad >= patience:
+                break
+
+    model.load_state_dict(best_state)
+    model.eval()
+    train_sec = time.perf_counter() - t0
+
+    def _score(series_t: torch.Tensor, total_len: int) -> tuple[np.ndarray, np.ndarray]:
+        ws_all = torch.arange(0, total_len - win_size + 1, eval_stride, device=device)
+        ep_c, wm_c = [], []
+        with torch.inference_mode():
+            for st in range(0, len(ws_all), eval_bs):
+                ws = ws_all[st : st + eval_bs]
+                with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
+                    pt = model.infer(series_t[ws.unsqueeze(1) + w_offs.unsqueeze(0)]).mean(dim=-1)
+                ep_c.append(pt[:, -1].float().cpu().numpy())
+                wm_c.append(pt.float().mean(dim=-1).cpu().numpy())
+        ep, wm = np.concatenate(ep_c), np.concatenate(wm_c)
+        if eval_stride > 1:  # hold the last computed window score, so no later window is used
+            idx = np.arange(total_len - win_size + 1) // eval_stride
+            ep, wm = ep[idx], wm[idx]
+        return align_recon_scores(ep, wm, total_len, win_size)
+
+    ep_cal, wm_cal = _score(ca_s, len(tr_cal))
+    ep_te, wm_te = _score(te_s, len(te_n))
+    _log(f"    [crossad] ep={best_ep}/{ep} val={best_val:.5f} train={train_sec:.1f}s total={time.perf_counter() - t0:.1f}s")
+    return {
+        "primary": (ep_cal, ep_te),
+        "primary_name": "endpoint_mse",
+        "secondary": (wm_cal, wm_te),
+        "secondary_name": "win_mean_end",
+        "best_epoch": best_ep,
+        "best_val": best_val,
+        "elapsed_sec": round(time.perf_counter() - t0, 2),
+    }
+
+
 def _run_backbone_entity(
     bname: str,
     tr_fit: np.ndarray,
@@ -638,8 +749,25 @@ def _run_backbone_entity(
     if bname == "streamvae":
         return _train_streamvae(tr_fit, tr_cal, te_n, device, seed, args.epochs, args.patience)
     if bname == "mscad":
-        tr_stride = 32 if dataset == "psm" else 64
-        return _train_mscad(tr_fit, tr_cal, te_n, device, seed, args.mscad_epochs, args.mscad_patience, train_stride=tr_stride)
+        tr_stride = args.mscad_train_stride_psm if dataset == "psm" else args.mscad_train_stride_smd
+        return _train_mscad(
+            tr_fit,
+            tr_cal,
+            te_n,
+            device,
+            seed,
+            args.mscad_epochs,
+            args.mscad_patience,
+            train_stride=tr_stride,
+            eval_stride=args.mscad_eval_stride,
+        )
+    if bname == "crossad":
+        return _train_crossad(
+            tr_fit, tr_cal, te_n, device, seed, args.crossad_epochs, args.crossad_patience,
+            train_stride=20 if dataset == "psm" else 10,
+            batch_size=128 if dataset == "psm" else 64,
+            eval_stride=args.crossad_eval_stride,
+        )
     raise ValueError(f"Unknown backbone: {bname}")
 
 
@@ -765,11 +893,13 @@ def run_dataset(
         tr_n, te_n, y_te, _ = load_psm(data_root, _log)
         bank = torch.load(HERE / "psm_raw_vlm_bge.pt", map_location="cpu", weights_only=False)
         entities_data = [("PSM", tr_n, te_n, y_te, {"train": bank["train"], "test": bank["test"]})]
+        ent_idx = {"PSM": 0}
         out_name = "dual_b2_eval_psm.json"
     elif dataset == "smd":
         smd_ent = resolve_smd_entities_dir()
         bank = torch.load(HERE / "smd_raw_vlm_bge.pt", map_location="cpu", weights_only=False)
         machines = list(bank["machines"])
+        ent_idx = {m: i for i, m in enumerate(machines)}
         if args.machines:
             req = {x.strip() for x in args.machines.split(",") if x.strip()}
             machines = [m for m in machines if m in req]
@@ -783,6 +913,8 @@ def run_dataset(
     else:
         raise ValueError(f"Unsupported dataset: {dataset}")
 
+    if args.out_tag:
+        out_name = out_name.replace(".json", f"_{args.out_tag}.json")
     out_path = out_dir / out_name
     _log(f"=== Dataset {dataset.upper()} | entities={len(entities_data)} | backbones={backbones} | device={device} ===")
 
@@ -790,11 +922,11 @@ def run_dataset(
     evaluators: dict[str, FastMetricEvaluator] = {}
     gate_cache: dict[str, dict[str, np.ndarray]] = {}
     split_map: dict[str, int] = {}
-    for ei, (ename, tr_n, te_n, y_te, bentry) in enumerate(entities_data):
+    for ename, tr_n, te_n, y_te, bentry in entities_data:
         sp = int(len(tr_n) * 0.8)
         split_map[ename] = sp
         evaluators[ename] = FastMetricEvaluator(y_te, max_buffer=10)
-        gate_cache[ename] = _build_gate_signals(tr_n, te_n, bentry, sp, seed=args.seed + 101 * (ei + 1))
+        gate_cache[ename] = _build_gate_signals(tr_n, te_n, bentry, sp, seed=args.seed + 101 * (ent_idx[ename] + 1))
     _log(f"Gate signals ready for {len(entities_data)} entity(s) in {time.perf_counter() - t_ds:.1f}s")
 
     per_backbone: dict[str, dict[str, Any]] = {}
@@ -805,7 +937,7 @@ def run_dataset(
         prim_name = sec_name = None
         for ei, (ename, tr_n, te_n, _, _) in enumerate(entities_data):
             sp = split_map[ename]
-            res = _run_backbone_entity(bname, tr_n[:sp], tr_n[sp:], te_n, device, args.seed + ei, dataset, args)
+            res = _run_backbone_entity(bname, tr_n[:sp], tr_n[sp:], te_n, device, args.seed + ent_idx[ename], dataset, args)
             prim_name = res["primary_name"]
             sec_name = res["secondary_name"]
             ev = evaluators[ename]
@@ -843,6 +975,9 @@ def run_dataset(
                 "patience": args.patience,
                 "mscad_epochs": args.mscad_epochs,
                 "mscad_patience": args.mscad_patience,
+                "crossad_epochs": args.crossad_epochs,
+                "crossad_patience": args.crossad_patience,
+                "crossad_eval_stride": args.crossad_eval_stride,
                 "device": str(device),
                 "unclipped_z_base": True,
                 "split": "chronological_80_20_zero_leak",
@@ -869,7 +1004,14 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--epochs", type=int, default=80)
     ap.add_argument("--patience", type=int, default=20)
     ap.add_argument("--mscad-epochs", type=int, default=50)
-    ap.add_argument("--mscad-patience", type=int, default=12)
+    ap.add_argument("--mscad-patience", type=int, default=10)
+    ap.add_argument("--mscad-train-stride-psm", type=int, default=64)
+    ap.add_argument("--mscad-train-stride-smd", type=int, default=128)
+    ap.add_argument("--mscad-eval-stride", type=int, default=4)
+    ap.add_argument("--crossad-epochs", type=int, default=50)
+    ap.add_argument("--crossad-patience", type=int, default=12)
+    ap.add_argument("--crossad-eval-stride", type=int, default=1)
+    ap.add_argument("--out-tag", default="", help="Suffix for the output JSON, so a partial run never overwrites the main file")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out-dir", default=str(HERE / "results"))
     ap.add_argument("--drive-sync-dir", default="")
