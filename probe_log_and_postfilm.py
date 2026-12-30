@@ -274,9 +274,9 @@ def _train_eval_arm(
 ) -> dict[str, Any]:
     _set_seed(seed)
     t0 = time.perf_counter()
-    use_amp = device.type == "cuda"
-    use_bf16 = use_amp and torch.cuda.is_bf16_supported() and (torch.cuda.get_device_capability(0)[0] >= 8)
-    amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
+    use_bf16 = device.type == "cuda" and torch.cuda.is_bf16_supported() and (torch.cuda.get_device_capability(0)[0] >= 8)
+    use_amp = bool(use_bf16)
+    amp_dtype = torch.bfloat16
     bs = 512 if device.type == "cuda" else 128
 
     if arm == "base":
@@ -558,6 +558,8 @@ def run_dataset(dataset: str, arms: list[str], device: torch.device, args: argpa
         entities = [(m, idx_map[m], *load_smd_machine(smd_ent, m), bank["per_machine"][m]) for m in machines]
         out_name = f"log_postfilm_smd{len(machines)}.json"
 
+    if args.out_tag:
+        out_name = out_name.replace(".json", f"_{args.out_tag}.json")
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / out_name
@@ -631,6 +633,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--epochs", type=int, default=50)
     ap.add_argument("--patience", type=int, default=15)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--out-tag", default="")
     ap.add_argument("--out-dir", default=str(HERE / "results"))
     ap.add_argument("--drive-sync-dir", default="")
     return ap.parse_args()
@@ -643,7 +646,7 @@ def main() -> None:
     if torch.cuda.is_available():
         props = torch.cuda.get_device_properties(0)
         cap = torch.cuda.get_device_capability(0)
-        amp_str = "bf16" if (torch.cuda.is_bf16_supported() and cap[0] >= 8) else "fp16"
+        amp_str = "bf16" if (torch.cuda.is_bf16_supported() and cap[0] >= 8) else "fp32"
         _log(f"CUDA GPU: {props.name} sm_{cap[0]}{cap[1]} ({props.total_memory / 1e9:.1f} GB VRAM, amp={amp_str})")
     else:
         _log("Running on CPU")
