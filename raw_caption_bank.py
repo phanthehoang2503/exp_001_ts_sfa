@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from src.sfa.clip_text_encoder import CLIPTextEncoder
+from src.sfa.clip_text_encoder import CLIPTextEncoder, create_text_encoder
 
 CROSSAD_SMD_ORDER = [
     "machine-1-5", "machine-2-7", "machine-2-6", "machine-3-2", "machine-3-11", "machine-2-5",
@@ -46,6 +46,7 @@ def build_raw_caption_bank(
     smd_entities_dir: Path,
     out_path: Path,
     clip_model: str = CLIPTextEncoder.DEFAULT_MODEL,
+    encoder_name: str = "clip",
     batch_size: int = 256,
     seed: int = 42,
     mock_clip: bool = False,
@@ -102,8 +103,9 @@ def build_raw_caption_bank(
 
     total_texts = len(all_texts)
     device = torch.device("cuda" if torch.cuda.is_available() and not mock_clip else "cpu")
-    print(f"Encoding {total_texts} strict-in raw captions (clip={clip_model}, mock={mock_clip}, device={device})...", flush=True)
-    encoder = CLIPTextEncoder(model_name=clip_model, normalize=True, mock=mock_clip)
+    enc_spec = clip_model if (encoder_name.lower() == "clip" and clip_model != CLIPTextEncoder.DEFAULT_MODEL) else encoder_name
+    print(f"Encoding {total_texts} strict-in raw captions (encoder={enc_spec}, mock={mock_clip}, device={device})...", flush=True)
+    encoder = create_text_encoder(enc_spec, normalize=True, mock=mock_clip)
     if not mock_clip:
         encoder = encoder.to(device)
     encoder.eval()
@@ -133,7 +135,8 @@ def build_raw_caption_bank(
             }
 
     payload: dict[str, Any] = {
-        "clip_model": "mock" if mock_clip else clip_model,
+        "clip_model": "mock" if mock_clip else getattr(encoder, "model_name", enc_spec),
+        "encoder": enc_spec,
         "is_mock_clip": bool(mock_clip),
         "text_dim": int(all_embs.shape[1]),
         "seed": int(seed),
@@ -209,6 +212,7 @@ def main() -> None:
     parser.add_argument("--smd-entities-dir", default=str(default_ent_dir))
     parser.add_argument("--out", default=str(HERE / "results" / "banks" / "smd_raw_vlm_clip.pt"))
     parser.add_argument("--clip-model", default=CLIPTextEncoder.DEFAULT_MODEL)
+    parser.add_argument("--encoder", default="clip", help="clip | bge | HuggingFace model id")
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--mock-clip", action="store_true")
@@ -219,6 +223,7 @@ def main() -> None:
         smd_entities_dir=Path(args.smd_entities_dir),
         out_path=Path(args.out),
         clip_model=args.clip_model,
+        encoder_name=args.encoder,
         batch_size=args.batch_size,
         seed=args.seed,
         mock_clip=args.mock_clip,

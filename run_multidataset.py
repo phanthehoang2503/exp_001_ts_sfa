@@ -43,7 +43,7 @@ from run import (
     set_seed,
 )
 from src.backbones.mscad_sfa import train_and_eval_mscad
-from src.sfa.clip_text_encoder import CLIPTextEncoder
+from src.sfa.clip_text_encoder import CLIPTextEncoder, create_text_encoder
 from src.sfa.text_guidance import SemanticBankGuidance
 from src.utils.data_smd import WindowFeatureExtractor
 
@@ -184,7 +184,14 @@ def load_psm(data_dir: Path, log_fn: Any) -> tuple[np.ndarray, np.ndarray, np.nd
     return tr, te, lb, int(train_lens)
 
 
-def encode_psm_raw_vlm_bank(cap_dir: Path, train_lens: int, device: torch.device, seed: int = 42, log_fn: Any = None) -> dict[str, Any]:
+def encode_psm_raw_vlm_bank(
+    cap_dir: Path,
+    train_lens: int,
+    device: torch.device,
+    seed: int = 42,
+    encoder_name: str = "clip",
+    log_fn: Any = None,
+) -> dict[str, Any]:
     val_offset = int(train_lens * 0.8)
     tr_caps = json.loads((cap_dir / "train_captions.json").read_text(encoding="utf-8"))
     va_caps = json.loads((cap_dir / "val_captions.json").read_text(encoding="utf-8"))
@@ -199,13 +206,15 @@ def encode_psm_raw_vlm_bank(cap_dir: Path, train_lens: int, device: torch.device
 
     all_texts = [x[2] for x in tr_all] + [x[2] for x in te_all]
     if log_fn:
-        log_fn(f"Encoding {len(all_texts)} PSM raw VLM captions with frozen CLIP on {device}...")
-    enc = CLIPTextEncoder(normalize=True, mock=False).to(device).eval()
+        log_fn(f"Encoding {len(all_texts)} PSM raw VLM captions with frozen encoder={encoder_name!r} on {device}...")
+    enc = create_text_encoder(encoder_name, normalize=True, mock=False).to(device).eval()
     embs = []
     with torch.inference_mode():
         for i in range(0, len(all_texts), 256):
             embs.append(enc(all_texts[i : i + 256]).detach().cpu().to(torch.float16))
     all_embs = torch.cat(embs, dim=0)
+    if log_fn:
+        log_fn(f"Encoded PSM bank shape={tuple(all_embs.shape)}, text_dim={enc.text_dim}")
     ntr = len(tr_all)
     return {
         "train": {
@@ -220,6 +229,8 @@ def encode_psm_raw_vlm_bank(cap_dir: Path, train_lens: int, device: torch.device
             "embs": all_embs[ntr:].contiguous(),
             "shuf_perm": np.random.default_rng(seed + 202).permutation(len(te_all)).astype(np.int64),
         },
+        "text_dim": int(enc.text_dim),
+        "encoder": encoder_name,
     }
 
 
@@ -253,6 +264,43 @@ def _save_and_sync(out_path: Path, payload: dict[str, Any], drive_dir: Path | No
     log_fn(f"Saved {out_path.name}" + (f" (+ synced to Drive)" if drive_dir is not None else ""))
 
 
+def _print_psm_comparison(out: dict[str, Any], sfa_mode: str, log_fn: Any) -> None:
+    """Print side-by-side VUS-PR & AUPRC vs saved CLIP+FiLM PSM baselines if present."""
+    base_path = HERE / "results" / "multidataset_psm_results.json"
+    ca_path = HERE / "results" / "multidataset_psm_crossad_results.json"
+    clip_data: dict[str, Any] = {}
+    if base_path.is_file():
+        clip_data.update(json.loads(base_path.read_text(encoding="utf-8")).get("results", {}))
+    if ca_path.is_file():
+        clip_data.update(json.loads(ca_path.read_text(encoding="utf-8")).get("results", {}))
+    if not clip_data:
+        return
+
+    def _m(entry: dict[str, Any] | None, key: str) -> str:
+        if not entry:
+            return "-"
+        v = entry.get("metrics", {}).get(key)
+        return "-" if v is None else f"{float(v)*100:.2f}"
+
+    log_fn(f"\n=== PSM Comparison: CLIP+FiLM (temporal) vs {out.get('encoder')}+{sfa_mode} (VUS-PR / AUPRC %) ===")
+    log_fn(f"{'Backbone':<18} | {'A0':^13} | {'CLIP Shuf':^13} | {'CLIP VLM':^13} | {'New Shuf':^13} | {'New VLM':^13} | {'New Curr':^13}")
+    log_fn("-" * 114)
+    for bb, new_arms in out.get("results", {}).items():
+        if bb == "PCA-Error" or not isinstance(new_arms, dict):
+            continue
+        old_arms = clip_data.get(bb, {})
+        c_a0 = f"{_m(new_arms.get('A0'), 'VUS-PR')}/{_m(new_arms.get('A0'), 'AUPRC')}"
+        c_os = f"{_m(old_arms.get('A3shuf_temporal'), 'VUS-PR')}/{_m(old_arms.get('A3shuf_temporal'), 'AUPRC')}"
+        c_ov = f"{_m(old_arms.get('A3_temporal'), 'VUS-PR')}/{_m(old_arms.get('A3_temporal'), 'AUPRC')}"
+        ns_k = f"A3shuf_{sfa_mode}"
+        nv_k = f"A3_{sfa_mode}"
+        nc_k = f"A3curr_{sfa_mode}"
+        c_ns = f"{_m(new_arms.get(ns_k), 'VUS-PR')}/{_m(new_arms.get(ns_k), 'AUPRC')}"
+        c_nv = f"{_m(new_arms.get(nv_k), 'VUS-PR')}/{_m(new_arms.get(nv_k), 'AUPRC')}"
+        c_nc = f"{_m(new_arms.get(nc_k), 'VUS-PR')}/{_m(new_arms.get(nc_k), 'AUPRC')}"
+        log_fn(f"{bb:<18} | {c_a0:^13} | {c_os:^13} | {c_ov:^13} | {c_ns:^13} | {c_nv:^13} | {c_nc:^13}")
+
+
 def run_dataset_psm(
     cfg: dict[str, Any],
     device: torch.device,
@@ -263,15 +311,49 @@ def run_dataset_psm(
     backbones: set[str] | None = None,
     eval_stride_override: int | None = None,
     batch_size_override: int | None = None,
+    encoder_name: str = "clip",
+    sfa_mode: str = "temporal",
+    out_tag: str = "",
+    include_crossad: bool = False,
 ) -> dict[str, Any]:
-    log_fn("\n================ DATASET: PSM (Raw VLM Captions, 1,147 blocks) ================")
+    log_fn(
+        f"\n================ DATASET: PSM (encoder={encoder_name}, sfa_mode={sfa_mode}, "
+        f"out_tag={out_tag or 'default'}) ================"
+    )
     tr, te, lb, train_lens = load_psm(_resolve_data_root("PSM"), log_fn)
-    raw_entry = encode_psm_raw_vlm_bank(_resolve_psm_captions_dir(), train_lens, device, seed=int(cfg["seed"]), log_fn=log_fn)
+    raw_entry = encode_psm_raw_vlm_bank(
+        _resolve_psm_captions_dir(), train_lens, device, seed=int(cfg["seed"]),
+        encoder_name=encoder_name, log_fn=log_fn,
+    )
     seed = int(cfg["seed"])
-    out: dict[str, Any] = {"dataset": "PSM", "seed": seed, "train_shape": list(tr.shape), "test_shape": list(te.shape), "pos_rate": float(lb.mean()), "results": {}}
+    out: dict[str, Any] = {
+        "dataset": "PSM",
+        "seed": seed,
+        "encoder": encoder_name,
+        "sfa_mode": sfa_mode,
+        "text_dim": int(raw_entry["text_dim"]),
+        "train_shape": list(tr.shape),
+        "test_shape": list(te.shape),
+        "pos_rate": float(lb.mean()),
+        "results": {},
+    }
 
-    # CrossAD-only gap-fill mode: save separately without touching multidataset_psm_results.json
-    if backbones == {"crossad"}:
+    is_custom = bool(out_tag or encoder_name != "clip" or sfa_mode != "temporal")
+    out_path = (
+        HERE / "results" / f"multidataset_psm_{out_tag}.json"
+        if out_tag
+        else (
+            HERE / "results" / f"multidataset_psm_{encoder_name}_{sfa_mode}.json"
+            if is_custom
+            else (
+                HERE / "results" / "multidataset_psm_crossad_results.json"
+                if backbones == {"crossad"}
+                else HERE / "results" / "multidataset_psm_results.json"
+            )
+        )
+    )
+
+    def _run_crossad() -> dict[str, Any]:
         ca_cfg = copy.deepcopy(cfg)
         ca_cfg["data"]["task"] = "reconstruction"
         ca_res = {}
@@ -279,9 +361,9 @@ def run_dataset_psm(
         bs = int(batch_size_override) if batch_size_override is not None else 128
         for label, base_arm, rmode, smode in [
             ("A0", "A0", None, None),
-            ("A3_temporal", "A3", "past", "temporal"),
-            ("A3shuf_temporal", "A3shuf", "shuf", "temporal"),
-            ("A3curr_temporal", "A3curr", "curr", "temporal"),
+            (f"A3_{sfa_mode}", "A3", "past", sfa_mode),
+            (f"A3shuf_{sfa_mode}", "A3shuf", "shuf", sfa_mode),
+            (f"A3curr_{sfa_mode}", "A3curr", "curr", sfa_mode),
         ]:
             r = _train_and_eval_crossad(
                 base_arm, tr, te, lb, ca_cfg, device, use_amp, amp_dtype, seed,
@@ -292,28 +374,44 @@ def run_dataset_psm(
             r["arm"] = label
             r["acausal_diagnostic"] = (rmode == "curr")
             ca_res[label] = r
-        out["results"]["CrossAD"] = ca_res
-        _save_and_sync(HERE / "results" / "multidataset_psm_crossad_results.json", out, drive_dir, log_fn)
+        return ca_res
+
+    # CrossAD-only gap-fill mode
+    if backbones == {"crossad"}:
+        out["results"]["CrossAD"] = _run_crossad()
+        _save_and_sync(out_path, out, drive_dir, log_fn)
+        if is_custom:
+            _print_psm_comparison(out, sfa_mode, log_fn)
         return out
 
     out["results"]["PCA-Error"] = _eval_pca_error(tr, te, lb, int(cfg["training"]["max_buffer"]))
     log_fn(f"  [PCA-Error   ] VUS-PR={out['results']['PCA-Error']['VUS-PR']:.4f} AUPRC={out['results']['PCA-Error']['AUPRC']:.4f}")
 
-    # 1. STREAM-VAE (use train_stride=20 so large 132k train runs briskly on A100)
+    # 1. STREAM-VAE (use train_stride=20 so large 132k train runs briskly on GPU)
     sv_cfg = copy.deepcopy(cfg)
     sv_cfg["streamvae"]["train_stride"] = 20
     sv_cfg["streamvae"]["batch_size"] = 256
     sv_cfg["streamvae"]["epochs"] = 25
+    sv_arms = (
+        [
+            ("A0", "A0", None, None, False),
+            (f"A3_{sfa_mode}", "A3", "past", sfa_mode, False),
+            (f"A3shuf_{sfa_mode}", "A3shuf", "shuf", sfa_mode, False),
+            (f"A3curr_{sfa_mode}", "A3curr", "curr", sfa_mode, False),
+        ]
+        if is_custom
+        else [
+            ("A0", "A0", None, None, False),
+            ("A1b", "A1b", None, None, False),
+            ("A3", "A3", "past", "adaptive", False),
+            ("A3_temporal", "A3", "past", "temporal", False),
+            ("A3shuf_temporal", "A3shuf", "shuf", "temporal", False),
+            ("A3curr_temporal", "A3curr", "curr", "temporal", False),
+            ("A3_temporal_moe", "A3", "past", "temporal", True),
+        ]
+    )
     sv_res = {}
-    for label, base_arm, rmode, smode, use_moe in [
-        ("A0", "A0", None, None, False),
-        ("A1b", "A1b", None, None, False),
-        ("A3", "A3", "past", "adaptive", False),
-        ("A3_temporal", "A3", "past", "temporal", False),
-        ("A3shuf_temporal", "A3shuf", "shuf", "temporal", False),
-        ("A3curr_temporal", "A3curr", "curr", "temporal", False),
-        ("A3_temporal_moe", "A3", "past", "temporal", True),
-    ]:
+    for label, base_arm, rmode, smode, use_moe in sv_arms:
         c_run = copy.deepcopy(sv_cfg)
         c_run["streamvae"]["sfa_gate_moe"] = use_moe
         r = _train_and_eval_streamvae(
@@ -325,6 +423,8 @@ def run_dataset_psm(
         r["acausal_diagnostic"] = (rmode == "curr")
         sv_res[label] = r
     out["results"]["STREAM-VAE"] = sv_res
+    if is_custom:
+        _save_and_sync(out_path, out, drive_dir, log_fn)
 
     # 2. ConvTSAE Reconstruction
     cr_cfg = copy.deepcopy(cfg)
@@ -334,9 +434,9 @@ def run_dataset_psm(
     cr_res = {}
     for label, base_arm, rmode, smode in [
         ("A0", "A0", None, None),
-        ("A3_temporal", "A3", "past", "temporal"),
-        ("A3shuf_temporal", "A3shuf", "shuf", "temporal"),
-        ("A3curr_temporal", "A3curr", "curr", "temporal"),
+        (f"A3_{sfa_mode}", "A3", "past", sfa_mode),
+        (f"A3shuf_{sfa_mode}", "A3shuf", "shuf", sfa_mode),
+        (f"A3curr_{sfa_mode}", "A3curr", "curr", sfa_mode),
     ]:
         r = _train_and_eval_model(
             base_arm, tr, te, lb, cr_cfg, device, use_amp, amp_dtype, seed,
@@ -344,8 +444,11 @@ def run_dataset_psm(
             sfa_mode=smode, log_fn=log_fn,
         )
         r["arm"] = label
+        r["acausal_diagnostic"] = (rmode == "curr")
         cr_res[label] = r
     out["results"]["ConvTSAE_recon"] = cr_res
+    if is_custom:
+        _save_and_sync(out_path, out, drive_dir, log_fn)
 
     # 3. ConvTSAE Forecasting (H=16)
     cf_cfg = copy.deepcopy(cfg)
@@ -353,11 +456,12 @@ def run_dataset_psm(
     cf_cfg["data"]["train_stride"] = 10
     cf_cfg["training"]["batch_size"] = 512
     cf_res = {}
-    cf_res["DLinear"] = _train_and_eval_model("DLinear", tr, te, lb, cf_cfg, device, use_amp, amp_dtype, seed, is_dlinear=True, log_fn=log_fn)
+    if not is_custom:
+        cf_res["DLinear"] = _train_and_eval_model("DLinear", tr, te, lb, cf_cfg, device, use_amp, amp_dtype, seed, is_dlinear=True, log_fn=log_fn)
     for label, base_arm, rmode, smode in [
         ("A0", "A0", None, None),
-        ("A3_temporal", "A3", "past", "temporal"),
-        ("A3shuf_temporal", "A3shuf", "shuf", "temporal"),
+        (f"A3_{sfa_mode}", "A3", "past", sfa_mode),
+        (f"A3shuf_{sfa_mode}", "A3shuf", "shuf", sfa_mode),
     ]:
         r = _train_and_eval_model(
             base_arm, tr, te, lb, cf_cfg, device, use_amp, amp_dtype, seed,
@@ -367,19 +471,34 @@ def run_dataset_psm(
         r["arm"] = label
         cf_res[label] = r
     out["results"]["ConvTSAE_forecast"] = cf_res
+    if is_custom:
+        _save_and_sync(out_path, out, drive_dir, log_fn)
 
     # 4. MSCAD (2026_Guo_MSCAD exact d_model=256)
     ms_res = {}
-    for label, rmode in [("A0", None), ("A3_temporal", "past"), ("A3shuf_temporal", "shuf"), ("A3curr_temporal", "curr")]:
+    for label, rmode in [
+        ("A0", None),
+        (f"A3_{sfa_mode}", "past"),
+        (f"A3shuf_{sfa_mode}", "shuf"),
+        (f"A3curr_{sfa_mode}", "curr"),
+    ]:
         ms_res[label] = train_and_eval_mscad(
             label, tr, te, lb, device, seed=seed, train_stride=32, eval_stride=2,
             epochs=20, patience=5, batch_size=512, eval_batch_size=1024,
-            sfa_mode="temporal", raw_caption_entry=(raw_entry if rmode else None),
+            sfa_mode=sfa_mode, raw_caption_entry=(raw_entry if rmode else None),
             raw_caption_mode=rmode, log_fn=log_fn,
         )
     out["results"]["MSCAD"] = ms_res
+    if is_custom:
+        _save_and_sync(out_path, out, drive_dir, log_fn)
 
-    _save_and_sync(HERE / "results" / "multidataset_psm_results.json", out, drive_dir, log_fn)
+    # 5. Optional CrossAD in same full 5-backbone pass
+    if include_crossad:
+        out["results"]["CrossAD"] = _run_crossad()
+
+    _save_and_sync(out_path, out, drive_dir, log_fn)
+    if is_custom:
+        _print_psm_comparison(out, sfa_mode, log_fn)
     return out
 
 
@@ -498,6 +617,10 @@ def main() -> None:
     parser.add_argument("--backbones", default="all", help="all or comma-separated subset (e.g. crossad for PSM gap-fill)")
     parser.add_argument("--eval-stride", type=int, default=None, help="Optional eval_stride override (CrossAD PSM default: 8)")
     parser.add_argument("--batch-size", type=int, default=None, help="Optional batch_size override (CrossAD PSM default: 128)")
+    parser.add_argument("--encoder", default="clip", help="Text encoder for raw VLM captions: clip | bge | HF model id")
+    parser.add_argument("--sfa-mode", default="temporal", help="Fusion mode: adaptive | channel | temporal | sum | xattn")
+    parser.add_argument("--out-tag", default="", help="Optional output tag saving to multidataset_psm_<out-tag>.json")
+    parser.add_argument("--include-crossad", action="store_true", help="Include CrossAD in the full PSM pass")
     parser.add_argument("--drive-dir", default=None)
     parser.add_argument("--log-file", default=None)
     args = parser.parse_args()
@@ -526,6 +649,8 @@ def main() -> None:
                     cfg, device, use_amp, amp_dtype, drive_dir, log,
                     backbones=backbones, eval_stride_override=args.eval_stride,
                     batch_size_override=args.batch_size,
+                    encoder_name=args.encoder, sfa_mode=args.sfa_mode,
+                    out_tag=args.out_tag.strip(), include_crossad=bool(args.include_crossad),
                 )
             elif ds in {"msl", "smap"}:
                 run_dataset_bank(ds.upper(), cfg, device, use_amp, amp_dtype, drive_dir, log)

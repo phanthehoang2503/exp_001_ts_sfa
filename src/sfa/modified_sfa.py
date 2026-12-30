@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 import torch
@@ -19,7 +20,7 @@ class ModifiedSFA(nn.Module):
     Upgrades over upstream:
       - Optional L2-normalization of text embedding e (default True)
       - Optional zero-init on final Linear layers (default True) so step 0 == base identity
-      - sfa_mode ablation switch: 'adaptive' | 'channel' | 'temporal' ('spatial') | 'sum'
+      - sfa_mode ablation switch: 'adaptive' | 'channel' | 'temporal' ('spatial') | 'sum' | 'xattn'
     """
 
     def __init__(
@@ -36,7 +37,7 @@ class ModifiedSFA(nn.Module):
         sfa_mode: str = "adaptive",
     ) -> None:
         super().__init__()
-        if sfa_mode not in {"adaptive", "channel", "temporal", "spatial", "sum"}:
+        if sfa_mode not in {"adaptive", "channel", "temporal", "spatial", "sum", "xattn"}:
             raise ValueError(f"Unsupported sfa_mode: {sfa_mode}")
 
         self.feat_channels = feat_channels
@@ -44,7 +45,7 @@ class ModifiedSFA(nn.Module):
         self.width = width
         self.text_dim = text_dim
         self.residual = residual
-        self.fusion = fusion
+        self.fusion = None if sfa_mode == "xattn" else fusion
         self.normalize_text = bool(normalize_text)
         self.sfa_mode = sfa_mode
         self.track_diag: bool = False
@@ -52,25 +53,97 @@ class ModifiedSFA(nn.Module):
 
         hidden_dim = hidden if hidden is not None else max(256, feat_channels)
 
-        # Channel branch (exact upstream naming)
-        self.proj_channel = nn.Sequential(
-            nn.Linear(text_dim, hidden_dim),
-            nn.ReLU(inplace=True),
-            nn.Linear(hidden_dim, 2 * feat_channels),
+        if sfa_mode == "xattn":
+            self.xattn_num_tokens = 8
+            self.xattn_num_heads = 4
+            self.xattn_dim = max(32, min(128, ((feat_channels + 3) // 4) * 4))
+            self.xattn_head_dim = self.xattn_dim // self.xattn_num_heads
+            self.xattn_text_proj = nn.Sequential(
+                nn.Linear(text_dim, hidden_dim),
+                nn.GELU(),
+                nn.Linear(hidden_dim, self.xattn_num_tokens * self.xattn_dim),
+            )
+            self.xattn_slot_emb = nn.Parameter(
+                torch.randn(1, self.xattn_num_tokens, self.xattn_dim) * 0.02
+            )
+            self.xattn_q_norm = nn.LayerNorm(feat_channels)
+            self.xattn_kv_norm = nn.LayerNorm(self.xattn_dim)
+            self.xattn_q = nn.Linear(feat_channels, self.xattn_dim)
+            self.xattn_k = nn.Linear(self.xattn_dim, self.xattn_dim)
+            self.xattn_v = nn.Linear(self.xattn_dim, self.xattn_dim)
+            self.xattn_out = nn.Linear(self.xattn_dim, feat_channels)
+            if zero_init:
+                nn.init.zeros_(self.xattn_out.weight)
+                nn.init.zeros_(self.xattn_out.bias)
+        else:
+            # Channel branch (exact upstream naming)
+            self.proj_channel = nn.Sequential(
+                nn.Linear(text_dim, hidden_dim),
+                nn.ReLU(inplace=True),
+                nn.Linear(hidden_dim, 2 * feat_channels),
+            )
+
+            # Spatial / Temporal branch (exact upstream naming)
+            self.proj_spatial = nn.Sequential(
+                nn.Linear(text_dim, hidden_dim),
+                nn.ReLU(inplace=True),
+                nn.Linear(hidden_dim, 2 * height * width),
+            )
+
+            if zero_init:
+                nn.init.zeros_(self.proj_channel[-1].weight)
+                nn.init.zeros_(self.proj_channel[-1].bias)
+                nn.init.zeros_(self.proj_spatial[-1].weight)
+                nn.init.zeros_(self.proj_spatial[-1].bias)
+
+    def _forward_xattn(self, fmap: Tensor, cond: Tensor) -> Tensor:
+        batch = fmap.shape[0]
+        if fmap.ndim not in (3, 4) or fmap.shape[1] != self.feat_channels:
+            raise ValueError(
+                f"Expected 3D/4D fmap with C={self.feat_channels}, got {tuple(fmap.shape)}"
+            )
+        cond_t = cond.to(fmap.dtype)
+        z_seq = fmap.reshape(batch, self.feat_channels, -1).transpose(1, 2)  # [B, L, C]
+        t_tok = (
+            self.xattn_text_proj(cond_t).reshape(batch, self.xattn_num_tokens, self.xattn_dim)
+            + self.xattn_slot_emb.to(fmap.dtype)
+        )
+        q_in = self.xattn_q_norm(z_seq)
+        kv_in = self.xattn_kv_norm(t_tok)
+        seq_len = q_in.shape[1]
+        q = self.xattn_q(q_in).view(batch, seq_len, self.xattn_num_heads, self.xattn_head_dim).transpose(1, 2)
+        k = self.xattn_k(kv_in).view(batch, self.xattn_num_tokens, self.xattn_num_heads, self.xattn_head_dim).transpose(1, 2)
+        v = self.xattn_v(kv_in).view(batch, self.xattn_num_tokens, self.xattn_num_heads, self.xattn_head_dim).transpose(1, 2)
+
+        attn_out = F.scaled_dot_product_attention(q, k, v, dropout_p=0.0)
+        fused = (
+            self.xattn_out(attn_out.transpose(1, 2).reshape(batch, seq_len, self.xattn_dim))
+            .transpose(1, 2)
+            .reshape_as(fmap)
         )
 
-        # Spatial / Temporal branch (exact upstream naming)
-        self.proj_spatial = nn.Sequential(
-            nn.Linear(text_dim, hidden_dim),
-            nn.ReLU(inplace=True),
-            nn.Linear(hidden_dim, 2 * height * width),
-        )
+        if self.track_diag:
+            with torch.no_grad():
+                scores = torch.matmul(q.detach().float(), k.detach().float().transpose(-2, -1)) / math.sqrt(
+                    self.xattn_head_dim
+                )
+                probs = F.softmax(scores, dim=-1)
+                ent_norm = -(probs * probs.clamp_min(1e-12).log()).sum(dim=-1).mean() / math.log(
+                    self.xattn_num_tokens
+                )
+                delta_rms = fused.detach().float().norm() / (fmap.detach().float().norm() + 1e-8)
+                zero = torch.tensor(0.0, device=fmap.device)
+                self.last_diag = {
+                    "gamma_c_abs": zero,
+                    "beta_c_abs": zero,
+                    "gamma_t_abs": delta_rms,
+                    "beta_t_abs": fused.detach().abs().mean(),
+                    "alpha_mean": ent_norm,
+                    "delta_rms": delta_rms,
+                    "attn_ent": ent_norm,
+                }
 
-        if zero_init:
-            nn.init.zeros_(self.proj_channel[-1].weight)
-            nn.init.zeros_(self.proj_channel[-1].bias)
-            nn.init.zeros_(self.proj_spatial[-1].weight)
-            nn.init.zeros_(self.proj_spatial[-1].bias)
+        return fused + fmap if self.residual else fused
 
     def forward(self, fmap: Tensor, e: Tensor) -> Tensor:
         batch = fmap.shape[0]
@@ -78,6 +151,9 @@ class ModifiedSFA(nn.Module):
             raise ValueError(f"Expected e shape [{batch}, {self.text_dim}], got {tuple(e.shape)}")
 
         cond = F.normalize(e.float(), dim=-1).to(e.dtype) if self.normalize_text else e
+
+        if self.sfa_mode == "xattn":
+            return self._forward_xattn(fmap, cond)
 
         if fmap.ndim == 3:
             if self.height != 1 or fmap.shape[1:] != (self.feat_channels, self.width):

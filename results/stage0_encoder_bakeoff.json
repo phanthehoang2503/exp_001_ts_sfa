@@ -1,0 +1,2638 @@
+{
+  "timestamp": "2026-12-30 14:50:28",
+  "elapsed_sec": 679.0,
+  "seed": 42,
+  "dataset": "SMD 28/28 (strict-in block captions, 192-step)",
+  "subset_6": [
+    "machine-1-1",
+    "machine-1-2",
+    "machine-2-1",
+    "machine-1-6",
+    "machine-2-8",
+    "machine-3-6"
+  ],
+  "best_non_clip_centered": "BGE_base_centered",
+  "exported_bank": "D:\\Projects\\AIC_prj\\TSAD_AIC\\04_experiments\\exp_001_ts_sfa\\results\\banks\\smd_raw_vlm_bge_base_centered.pt",
+  "encoder_meta": {
+    "CLIP": {
+      "source": "D:\\Projects\\AIC_prj\\TSAD_AIC\\04_experiments\\exp_001_ts_sfa\\results\\banks\\smd_raw_vlm_clip.pt",
+      "dim": 512
+    },
+    "TFIDF_SVD64": {
+      "encode_sec": 1.21,
+      "max_features": 500,
+      "svd_k": 64
+    },
+    "BGE_base": {
+      "model_id": "BAAI/bge-base-en-v1.5",
+      "aborted": false,
+      "dim": 768,
+      "unique": 7234,
+      "load_sec": 47.2,
+      "encode_sec": 166.6
+    },
+    "MiniLM_NLI_hidden": {
+      "model_id": "cross-encoder/nli-MiniLM2-L6-H768",
+      "aborted": false,
+      "dim": 768,
+      "unique": 7234,
+      "load_sec": 44.2,
+      "encode_sec": 79.5
+    },
+    "Qwen3_Emb_0.6B": {
+      "model_id": "Qwen/Qwen3-Embedding-0.6B",
+      "aborted": true,
+      "projected_sec": 1956.5,
+      "load_sec": 122.3
+    },
+    "MiniLM_NLI_struct8": {
+      "model_id": "cross-encoder/nli-MiniLM2-L6-H768",
+      "dim": 8,
+      "id2label": {
+        "0": "contradiction",
+        "1": "entailment",
+        "2": "neutral"
+      },
+      "entail_idx": 1,
+      "contra_idx": 0,
+      "projected_full_sec": 791.8,
+      "active_machines": [
+        "machine-1-1",
+        "machine-1-2",
+        "machine-2-1",
+        "machine-1-6",
+        "machine-2-8",
+        "machine-3-6"
+      ],
+      "load_sec": 1.8,
+      "encode_sec": 180.9
+    }
+  },
+  "summaries": [
+    {
+      "name": "CLIP_raw",
+      "centered": false,
+      "n_machines": 28,
+      "dim": 512,
+      "geometry": {
+        "mean_pairwise_cos": 0.8881083726882935,
+        "p95_cos": 0.948578417301178,
+        "centered_eff_rank": 49.94225311279297,
+        "top5_var": 0.44062793254852295
+      },
+      "phrases": {
+        "cos_same": 0.9630681276321411,
+        "cos_neg": 0.9792987108230591,
+        "neg_margin": -0.01623058319091797,
+        "cos_up_down": 0.9978535771369934
+      },
+      "metrics": {
+        "curr_centroid_auroc": 0.5915229849659985,
+        "curr_centroid_auroc_n": 28,
+        "curr_centroid_auprc": 0.21037217643978073,
+        "curr_centroid_auprc_n": 28,
+        "curr_knn5_auroc": 0.6356950097288935,
+        "curr_knn5_auroc_n": 28,
+        "curr_knn5_auprc": 0.22569957947878355,
+        "curr_knn5_auprc_n": 28,
+        "curr_linprobe_oracle_auroc": 0.7043166349245483,
+        "curr_linprobe_oracle_auroc_n": 26,
+        "past_centroid_auroc": 0.5309673135877563,
+        "past_centroid_auroc_n": 28,
+        "past_knn5_auroc": 0.5285581833361168,
+        "past_knn5_auroc_n": 28,
+        "regime_continuity": 0.01624350036893572,
+        "regime_continuity_n": 28
+      },
+      "metrics_sub6": {
+        "curr_centroid_auroc": 0.577526231642773,
+        "curr_centroid_auroc_n": 6,
+        "curr_centroid_auprc": 0.2176088609925947,
+        "curr_centroid_auprc_n": 6,
+        "curr_knn5_auroc": 0.6749990453110754,
+        "curr_knn5_auroc_n": 6,
+        "curr_knn5_auprc": 0.2662581670638607,
+        "curr_knn5_auprc_n": 6,
+        "curr_linprobe_oracle_auroc": 0.7799111464705449,
+        "curr_linprobe_oracle_auroc_n": 5,
+        "past_centroid_auroc": 0.5686207751762699,
+        "past_centroid_auroc_n": 6,
+        "past_knn5_auroc": 0.5828064746732995,
+        "past_knn5_auroc_n": 6,
+        "regime_continuity": 0.014045695463816324,
+        "regime_continuity_n": 6
+      }
+    },
+    {
+      "name": "CLIP_centered",
+      "centered": true,
+      "n_machines": 28,
+      "dim": 512,
+      "geometry": {
+        "mean_pairwise_cos": 0.002536626998335123,
+        "p95_cos": 0.35438022017478943,
+        "centered_eff_rank": 61.4991455078125,
+        "top5_var": 0.381225049495697
+      },
+      "phrases": {
+        "cos_same": 0.6829113960266113,
+        "cos_neg": 0.8157035112380981,
+        "neg_margin": -0.13279211521148682,
+        "cos_up_down": 0.9825554490089417
+      },
+      "metrics": {
+        "curr_centroid_auroc": 0.5977828094929153,
+        "curr_centroid_auroc_n": 28,
+        "curr_centroid_auprc": 0.20241287099543,
+        "curr_centroid_auprc_n": 28,
+        "curr_knn5_auroc": 0.611626110997365,
+        "curr_knn5_auroc_n": 28,
+        "curr_knn5_auprc": 0.20893698376535338,
+        "curr_knn5_auprc_n": 28,
+        "curr_linprobe_oracle_auroc": 0.7189883650476219,
+        "curr_linprobe_oracle_auroc_n": 26,
+        "past_centroid_auroc": 0.5241394894425239,
+        "past_centroid_auroc_n": 28,
+        "past_knn5_auroc": 0.49821583799610786,
+        "past_knn5_auroc_n": 28,
+        "regime_continuity": 0.15291457207474327,
+        "regime_continuity_n": 28
+      },
+      "metrics_sub6": {
+        "curr_centroid_auroc": 0.5725096013291502,
+        "curr_centroid_auroc_n": 6,
+        "curr_centroid_auprc": 0.21844291322370957,
+        "curr_centroid_auprc_n": 6,
+        "curr_knn5_auroc": 0.6788601095274028,
+        "curr_knn5_auroc_n": 6,
+        "curr_knn5_auprc": 0.2781405088174977,
+        "curr_knn5_auprc_n": 6,
+        "curr_linprobe_oracle_auroc": 0.7986724581521574,
+        "curr_linprobe_oracle_auroc_n": 5,
+        "past_centroid_auroc": 0.5850258001395786,
+        "past_centroid_auroc_n": 6,
+        "past_knn5_auroc": 0.5436143701089203,
+        "past_knn5_auroc_n": 6,
+        "regime_continuity": 0.13975901094575724,
+        "regime_continuity_n": 6
+      }
+    },
+    {
+      "name": "TFIDF_SVD64",
+      "centered": false,
+      "n_machines": 28,
+      "dim": 64,
+      "geometry": {
+        "mean_pairwise_cos": 0.15638123452663422,
+        "p95_cos": 0.38662606477737427,
+        "centered_eff_rank": 52.46798324584961,
+        "top5_var": 0.22695937752723694
+      },
+      "phrases": {},
+      "metrics": {
+        "curr_centroid_auroc": 0.5673206743266157,
+        "curr_centroid_auroc_n": 28,
+        "curr_centroid_auprc": 0.20137194598042013,
+        "curr_centroid_auprc_n": 28,
+        "curr_knn5_auroc": 0.6227987915597126,
+        "curr_knn5_auroc_n": 28,
+        "curr_knn5_auprc": 0.20747160616211177,
+        "curr_knn5_auprc_n": 28,
+        "curr_linprobe_oracle_auroc": 0.717525435776137,
+        "curr_linprobe_oracle_auroc_n": 26,
+        "past_centroid_auroc": 0.49231586190746535,
+        "past_centroid_auroc_n": 28,
+        "past_knn5_auroc": 0.5404497845015505,
+        "past_knn5_auroc_n": 28,
+        "regime_continuity": 0.05336868656533105,
+        "regime_continuity_n": 28
+      },
+      "metrics_sub6": {
+        "curr_centroid_auroc": 0.5973164392901236,
+        "curr_centroid_auroc_n": 6,
+        "curr_centroid_auprc": 0.2213828764414277,
+        "curr_centroid_auprc_n": 6,
+        "curr_knn5_auroc": 0.6077165379270643,
+        "curr_knn5_auroc_n": 6,
+        "curr_knn5_auprc": 0.23247423852616014,
+        "curr_knn5_auprc_n": 6,
+        "curr_linprobe_oracle_auroc": 0.7713794229749116,
+        "curr_linprobe_oracle_auroc_n": 5,
+        "past_centroid_auroc": 0.5408024111455677,
+        "past_centroid_auroc_n": 6,
+        "past_knn5_auroc": 0.5680362903600863,
+        "past_knn5_auroc_n": 6,
+        "regime_continuity": 0.05705885589122772,
+        "regime_continuity_n": 6
+      }
+    },
+    {
+      "name": "BGE_base_raw",
+      "centered": false,
+      "n_machines": 28,
+      "dim": 768,
+      "geometry": {
+        "mean_pairwise_cos": 0.7492176294326782,
+        "p95_cos": 0.8593475818634033,
+        "centered_eff_rank": 63.802825927734375,
+        "top5_var": 0.3614845871925354
+      },
+      "phrases": {
+        "cos_same": 0.899326503276825,
+        "cos_neg": 0.9218461513519287,
+        "neg_margin": -0.02251964807510376,
+        "cos_up_down": 0.9944136142730713
+      },
+      "metrics": {
+        "curr_centroid_auroc": 0.6433400451478514,
+        "curr_centroid_auroc_n": 28,
+        "curr_centroid_auprc": 0.2635164394143127,
+        "curr_centroid_auprc_n": 28,
+        "curr_knn5_auroc": 0.6883667662887281,
+        "curr_knn5_auroc_n": 28,
+        "curr_knn5_auprc": 0.2952104003483014,
+        "curr_knn5_auprc_n": 28,
+        "curr_linprobe_oracle_auroc": 0.7538879577904221,
+        "curr_linprobe_oracle_auroc_n": 26,
+        "past_centroid_auroc": 0.530643767234481,
+        "past_centroid_auroc_n": 28,
+        "past_knn5_auroc": 0.5553155432815667,
+        "past_knn5_auroc_n": 28,
+        "regime_continuity": 0.026636394006865367,
+        "regime_continuity_n": 28
+      },
+      "metrics_sub6": {
+        "curr_centroid_auroc": 0.634344756397388,
+        "curr_centroid_auroc_n": 6,
+        "curr_centroid_auprc": 0.27631827158142147,
+        "curr_centroid_auprc_n": 6,
+        "curr_knn5_auroc": 0.6733468369502204,
+        "curr_knn5_auroc_n": 6,
+        "curr_knn5_auprc": 0.32030208966787516,
+        "curr_knn5_auprc_n": 6,
+        "curr_linprobe_oracle_auroc": 0.8187638909488534,
+        "curr_linprobe_oracle_auroc_n": 5,
+        "past_centroid_auroc": 0.5664177135412409,
+        "past_centroid_auroc_n": 6,
+        "past_knn5_auroc": 0.5977086195036708,
+        "past_knn5_auroc_n": 6,
+        "regime_continuity": 0.029989570379257202,
+        "regime_continuity_n": 6
+      }
+    },
+    {
+      "name": "BGE_base_centered",
+      "centered": true,
+      "n_machines": 28,
+      "dim": 768,
+      "geometry": {
+        "mean_pairwise_cos": 0.0015312957111746073,
+        "p95_cos": 0.313802570104599,
+        "centered_eff_rank": 72.49063110351562,
+        "top5_var": 0.32179176807403564
+      },
+      "phrases": {
+        "cos_same": 0.5075380802154541,
+        "cos_neg": 0.5120317935943604,
+        "neg_margin": -0.00449371337890625,
+        "cos_up_down": 0.9632996320724487
+      },
+      "metrics": {
+        "curr_centroid_auroc": 0.6412816379485234,
+        "curr_centroid_auroc_n": 28,
+        "curr_centroid_auprc": 0.23480759937042103,
+        "curr_centroid_auprc_n": 28,
+        "curr_knn5_auroc": 0.6395268527538053,
+        "curr_knn5_auroc_n": 28,
+        "curr_knn5_auprc": 0.21329114737380966,
+        "curr_knn5_auprc_n": 28,
+        "curr_linprobe_oracle_auroc": 0.7523370869482643,
+        "curr_linprobe_oracle_auroc_n": 26,
+        "past_centroid_auroc": 0.536103444697276,
+        "past_centroid_auroc_n": 28,
+        "past_knn5_auroc": 0.5417547508320016,
+        "past_knn5_auroc_n": 28,
+        "regime_continuity": 0.11561138023223196,
+        "regime_continuity_n": 28
+      },
+      "metrics_sub6": {
+        "curr_centroid_auroc": 0.613424794182313,
+        "curr_centroid_auroc_n": 6,
+        "curr_centroid_auprc": 0.21666998520996927,
+        "curr_centroid_auprc_n": 6,
+        "curr_knn5_auroc": 0.6195776645400706,
+        "curr_knn5_auroc_n": 6,
+        "curr_knn5_auprc": 0.24173789463124015,
+        "curr_knn5_auprc_n": 6,
+        "curr_linprobe_oracle_auroc": 0.8259192192350087,
+        "curr_linprobe_oracle_auroc_n": 5,
+        "past_centroid_auroc": 0.5931614064908156,
+        "past_centroid_auroc_n": 6,
+        "past_knn5_auroc": 0.569619995422205,
+        "past_knn5_auroc_n": 6,
+        "regime_continuity": 0.11959197248021762,
+        "regime_continuity_n": 6
+      }
+    },
+    {
+      "name": "MiniLM_NLI_hidden_raw",
+      "centered": false,
+      "n_machines": 28,
+      "dim": 768,
+      "geometry": {
+        "mean_pairwise_cos": 0.8343248963356018,
+        "p95_cos": 0.9818438291549683,
+        "centered_eff_rank": 4.203908920288086,
+        "top5_var": 0.9387121796607971
+      },
+      "phrases": {
+        "cos_same": 0.9792970418930054,
+        "cos_neg": 0.7401220798492432,
+        "neg_margin": 0.2391749620437622,
+        "cos_up_down": 0.9993913173675537
+      },
+      "metrics": {
+        "curr_centroid_auroc": 0.5367861432362723,
+        "curr_centroid_auroc_n": 28,
+        "curr_centroid_auprc": 0.1682546042629915,
+        "curr_centroid_auprc_n": 28,
+        "curr_knn5_auroc": 0.629306080540881,
+        "curr_knn5_auroc_n": 28,
+        "curr_knn5_auprc": 0.2049912540145375,
+        "curr_knn5_auprc_n": 28,
+        "curr_linprobe_oracle_auroc": 0.6631346692796717,
+        "curr_linprobe_oracle_auroc_n": 26,
+        "past_centroid_auroc": 0.5272725506712138,
+        "past_centroid_auroc_n": 28,
+        "past_knn5_auroc": 0.5161643188250347,
+        "past_knn5_auroc_n": 28,
+        "regime_continuity": 0.024172535964420865,
+        "regime_continuity_n": 28
+      },
+      "metrics_sub6": {
+        "curr_centroid_auroc": 0.526276429975678,
+        "curr_centroid_auroc_n": 6,
+        "curr_centroid_auprc": 0.17969324376264104,
+        "curr_centroid_auprc_n": 6,
+        "curr_knn5_auroc": 0.6088498320133658,
+        "curr_knn5_auroc_n": 6,
+        "curr_knn5_auprc": 0.20882520793943601,
+        "curr_knn5_auprc_n": 6,
+        "curr_linprobe_oracle_auroc": 0.6050138647642407,
+        "curr_linprobe_oracle_auroc_n": 5,
+        "past_centroid_auroc": 0.5038055927961506,
+        "past_centroid_auroc_n": 6,
+        "past_knn5_auroc": 0.49667105973822173,
+        "past_knn5_auroc_n": 6,
+        "regime_continuity": 0.028750429550806682,
+        "regime_continuity_n": 6
+      }
+    },
+    {
+      "name": "MiniLM_NLI_hidden_centered",
+      "centered": true,
+      "n_machines": 28,
+      "dim": 768,
+      "geometry": {
+        "mean_pairwise_cos": 0.014245612546801567,
+        "p95_cos": 0.8410533666610718,
+        "centered_eff_rank": 7.152254581451416,
+        "top5_var": 0.868661105632782
+      },
+      "phrases": {
+        "cos_same": 0.9504194259643555,
+        "cos_neg": -0.7703834772109985,
+        "neg_margin": 1.720802903175354,
+        "cos_up_down": 0.9885285496711731
+      },
+      "metrics": {
+        "curr_centroid_auroc": 0.5829452902576318,
+        "curr_centroid_auroc_n": 28,
+        "curr_centroid_auprc": 0.2024093938596023,
+        "curr_centroid_auprc_n": 28,
+        "curr_knn5_auroc": 0.5680281708403693,
+        "curr_knn5_auroc_n": 28,
+        "curr_knn5_auprc": 0.18586402597199123,
+        "curr_knn5_auprc_n": 28,
+        "curr_linprobe_oracle_auroc": 0.6900146674362018,
+        "curr_linprobe_oracle_auroc_n": 26,
+        "past_centroid_auroc": 0.5294417146261534,
+        "past_centroid_auroc_n": 28,
+        "past_knn5_auroc": 0.4888299352304043,
+        "past_knn5_auroc_n": 28,
+        "regime_continuity": 0.13217079376668803,
+        "regime_continuity_n": 28
+      },
+      "metrics_sub6": {
+        "curr_centroid_auroc": 0.583382880052053,
+        "curr_centroid_auroc_n": 6,
+        "curr_centroid_auprc": 0.22199150977719131,
+        "curr_centroid_auprc_n": 6,
+        "curr_knn5_auroc": 0.5991705594130406,
+        "curr_knn5_auroc_n": 6,
+        "curr_knn5_auprc": 0.2195992683362481,
+        "curr_knn5_auprc_n": 6,
+        "curr_linprobe_oracle_auroc": 0.6704554276449015,
+        "curr_linprobe_oracle_auroc_n": 5,
+        "past_centroid_auroc": 0.5103216304197244,
+        "past_centroid_auroc_n": 6,
+        "past_knn5_auroc": 0.4889163460876893,
+        "past_knn5_auroc_n": 6,
+        "regime_continuity": 0.12893683975562453,
+        "regime_continuity_n": 6
+      }
+    },
+    {
+      "name": "MiniLM_NLI_struct8_raw",
+      "centered": false,
+      "n_machines": 6,
+      "dim": 8,
+      "geometry": {
+        "mean_pairwise_cos": 0.16804759204387665,
+        "p95_cos": 0.8485469818115234,
+        "centered_eff_rank": 5.276623249053955,
+        "top5_var": 0.9069798588752747
+      },
+      "phrases": {
+        "cos_same": 0.9660521149635315,
+        "cos_neg": 0.3306490182876587,
+        "neg_margin": 0.6354030966758728,
+        "cos_up_down": 0.30436354875564575
+      },
+      "metrics": {
+        "curr_centroid_auroc": 0.5470747398642136,
+        "curr_centroid_auroc_n": 6,
+        "curr_centroid_auprc": 0.19369176581619005,
+        "curr_centroid_auprc_n": 6,
+        "curr_knn5_auroc": 0.5911464141370156,
+        "curr_knn5_auroc_n": 6,
+        "curr_knn5_auprc": 0.19396811218199508,
+        "curr_knn5_auprc_n": 6,
+        "curr_linprobe_oracle_auroc": 0.6081525591254915,
+        "curr_linprobe_oracle_auroc_n": 5,
+        "past_centroid_auroc": 0.552039053735795,
+        "past_centroid_auroc_n": 6,
+        "past_knn5_auroc": 0.4997050218727235,
+        "past_knn5_auroc_n": 6,
+        "regime_continuity": 0.10458190490802129,
+        "regime_continuity_n": 6
+      },
+      "metrics_sub6": {
+        "curr_centroid_auroc": 0.5470747398642136,
+        "curr_centroid_auroc_n": 6,
+        "curr_centroid_auprc": 0.19369176581619005,
+        "curr_centroid_auprc_n": 6,
+        "curr_knn5_auroc": 0.5911464141370156,
+        "curr_knn5_auroc_n": 6,
+        "curr_knn5_auprc": 0.19396811218199508,
+        "curr_knn5_auprc_n": 6,
+        "curr_linprobe_oracle_auroc": 0.6081525591254915,
+        "curr_linprobe_oracle_auroc_n": 5,
+        "past_centroid_auroc": 0.552039053735795,
+        "past_centroid_auroc_n": 6,
+        "past_knn5_auroc": 0.4997050218727235,
+        "past_knn5_auroc_n": 6,
+        "regime_continuity": 0.10458190490802129,
+        "regime_continuity_n": 6
+      }
+    },
+    {
+      "name": "MiniLM_NLI_struct8_centered",
+      "centered": true,
+      "n_machines": 6,
+      "dim": 8,
+      "geometry": {
+        "mean_pairwise_cos": 0.0001976467901840806,
+        "p95_cos": 0.797171950340271,
+        "centered_eff_rank": 5.523161888122559,
+        "top5_var": 0.897148072719574
+      },
+      "phrases": {
+        "cos_same": 0.9706018567085266,
+        "cos_neg": 0.4167739748954773,
+        "neg_margin": 0.5538278818130493,
+        "cos_up_down": 0.4683786630630493
+      },
+      "metrics": {
+        "curr_centroid_auroc": 0.49990837116776965,
+        "curr_centroid_auroc_n": 6,
+        "curr_centroid_auprc": 0.16660060277466957,
+        "curr_centroid_auprc_n": 6,
+        "curr_knn5_auroc": 0.5688754077494679,
+        "curr_knn5_auroc_n": 6,
+        "curr_knn5_auprc": 0.21568827065915755,
+        "curr_knn5_auprc_n": 6,
+        "curr_linprobe_oracle_auroc": 0.6088088601502135,
+        "curr_linprobe_oracle_auroc_n": 5,
+        "past_centroid_auroc": 0.4842475024330996,
+        "past_centroid_auroc_n": 6,
+        "past_knn5_auroc": 0.48552856071392814,
+        "past_knn5_auroc_n": 6,
+        "regime_continuity": 0.11777825164608657,
+        "regime_continuity_n": 6
+      },
+      "metrics_sub6": {
+        "curr_centroid_auroc": 0.49990837116776965,
+        "curr_centroid_auroc_n": 6,
+        "curr_centroid_auprc": 0.16660060277466957,
+        "curr_centroid_auprc_n": 6,
+        "curr_knn5_auroc": 0.5688754077494679,
+        "curr_knn5_auroc_n": 6,
+        "curr_knn5_auprc": 0.21568827065915755,
+        "curr_knn5_auprc_n": 6,
+        "curr_linprobe_oracle_auroc": 0.6088088601502135,
+        "curr_linprobe_oracle_auroc_n": 5,
+        "past_centroid_auroc": 0.4842475024330996,
+        "past_centroid_auroc_n": 6,
+        "past_knn5_auroc": 0.48552856071392814,
+        "past_knn5_auroc_n": 6,
+        "regime_continuity": 0.11777825164608657,
+        "regime_continuity_n": 6
+      }
+    }
+  ],
+  "per_machine": {
+    "CLIP_raw": {
+      "machine-1-5": {
+        "regime_continuity": 0.020753979682922363,
+        "curr_centroid_auroc": 0.8596059113300493,
+        "curr_centroid_auprc": 0.386083351676572,
+        "curr_knn5_auroc": 0.8657635467980296,
+        "curr_knn5_auprc": 0.2500212990220003,
+        "past_centroid_auroc": 0.5391304347826087,
+        "past_knn5_auroc": 0.5180124223602485,
+        "curr_linprobe_oracle_auroc": 0.8349753694581281
+      },
+      "machine-2-7": {
+        "regime_continuity": 0.02170628309249878,
+        "curr_centroid_auroc": 0.4144271570014144,
+        "curr_centroid_auprc": 0.16942053617799513,
+        "curr_knn5_auroc": 0.4144271570014144,
+        "curr_knn5_auprc": 0.1618610213302858,
+        "past_centroid_auroc": 0.62,
+        "past_knn5_auroc": 0.6023809523809525,
+        "curr_linprobe_oracle_auroc": 0.8312116925978312
+      },
+      "machine-2-6": {
+        "regime_continuity": 0.005672872066497803,
+        "curr_centroid_auroc": 0.6103174603174604,
+        "curr_centroid_auprc": 0.105252639102495,
+        "curr_knn5_auroc": 0.6849206349206349,
+        "curr_knn5_auprc": 0.10016977547993387,
+        "past_centroid_auroc": 0.5211830535571543,
+        "past_knn5_auroc": 0.5491606714628297,
+        "curr_linprobe_oracle_auroc": 0.5682539682539682
+      },
+      "machine-3-2": {
+        "regime_continuity": 0.014327168464660645,
+        "curr_centroid_auroc": 0.5986013986013986,
+        "curr_centroid_auprc": 0.1547705444531579,
+        "curr_knn5_auroc": 0.6356643356643357,
+        "curr_knn5_auprc": 0.17943776742704798,
+        "past_centroid_auroc": 0.5106060606060605,
+        "past_knn5_auroc": 0.5537878787878787,
+        "curr_linprobe_oracle_auroc": 0.5937062937062938
+      },
+      "machine-3-11": {
+        "regime_continuity": 0.023136377334594727,
+        "curr_centroid_auroc": 0.8275862068965517,
+        "curr_centroid_auprc": 0.07222222222222222,
+        "curr_knn5_auroc": 0.8804597701149426,
+        "curr_knn5_auprc": 0.11118538324420676,
+        "past_centroid_auroc": 0.7569444444444444,
+        "past_knn5_auroc": 0.6689814814814814
+      },
+      "machine-2-5": {
+        "regime_continuity": 0.01217430830001831,
+        "curr_centroid_auroc": 0.5680272108843537,
+        "curr_centroid_auprc": 0.3090301288343059,
+        "curr_knn5_auroc": 0.6636904761904763,
+        "curr_knn5_auprc": 0.34387612121091793,
+        "past_centroid_auroc": 0.5081615120274914,
+        "past_knn5_auroc": 0.48024054982817865,
+        "curr_linprobe_oracle_auroc": 0.7325680272108843
+      },
+      "machine-1-8": {
+        "regime_continuity": 0.02000284194946289,
+        "curr_centroid_auroc": 0.6052173913043478,
+        "curr_centroid_auprc": 0.26597652408577577,
+        "curr_knn5_auroc": 0.638695652173913,
+        "curr_knn5_auprc": 0.27694007071359805,
+        "past_centroid_auroc": 0.4501537110232762,
+        "past_knn5_auroc": 0.44927536231884063,
+        "curr_linprobe_oracle_auroc": 0.7743478260869565
+      },
+      "machine-1-3": {
+        "regime_continuity": 0.0292741060256958,
+        "curr_centroid_auroc": 0.6403361344537815,
+        "curr_centroid_auprc": 0.3352327245220882,
+        "curr_knn5_auroc": 0.719327731092437,
+        "curr_knn5_auprc": 0.3653826476786243,
+        "past_centroid_auroc": 0.5073529411764706,
+        "past_knn5_auroc": 0.5639140271493213,
+        "curr_linprobe_oracle_auroc": 0.7294117647058823
+      },
+      "machine-3-4": {
+        "regime_continuity": 0.008936285972595215,
+        "curr_centroid_auroc": 0.4617117117117117,
+        "curr_centroid_auprc": 0.1719500820393515,
+        "curr_knn5_auroc": 0.49699699699699695,
+        "curr_knn5_auprc": 0.1758121482437157,
+        "past_centroid_auroc": 0.41666666666666663,
+        "past_knn5_auroc": 0.4310606060606061,
+        "curr_linprobe_oracle_auroc": 0.38138138138138133
+      },
+      "machine-2-2": {
+        "regime_continuity": 0.015520870685577393,
+        "curr_centroid_auroc": 0.6686698717948718,
+        "curr_centroid_auprc": 0.43366518122107744,
+        "curr_knn5_auroc": 0.5993589743589743,
+        "curr_knn5_auprc": 0.30326124781120417,
+        "past_centroid_auroc": 0.6384615384615384,
+        "past_knn5_auroc": 0.5461538461538462,
+        "curr_linprobe_oracle_auroc": 0.7403846153846154
+      },
+      "machine-1-4": {
+        "regime_continuity": 0.009350359439849854,
+        "curr_centroid_auroc": 0.6728971962616822,
+        "curr_centroid_auprc": 0.2304004476368263,
+        "curr_knn5_auroc": 0.705607476635514,
+        "curr_knn5_auprc": 0.2480055528037865,
+        "past_centroid_auroc": 0.41273584905660377,
+        "past_knn5_auroc": 0.4339622641509434,
+        "curr_linprobe_oracle_auroc": 0.798481308411215
+      },
+      "machine-3-10": {
+        "regime_continuity": 0.01550525426864624,
+        "curr_centroid_auroc": 0.4621848739495798,
+        "curr_centroid_auprc": 0.14479653315364532,
+        "curr_knn5_auroc": 0.4470588235294118,
+        "curr_knn5_auprc": 0.14550280721197315,
+        "past_centroid_auroc": 0.45357142857142857,
+        "past_knn5_auroc": 0.45595238095238094,
+        "curr_linprobe_oracle_auroc": 0.7955182072829131
+      },
+      "machine-2-9": {
+        "regime_continuity": 0.009112238883972168,
+        "curr_centroid_auroc": 0.6348178137651821,
+        "curr_centroid_auprc": 0.20667726468445155,
+        "curr_knn5_auroc": 0.765587044534413,
+        "curr_knn5_auprc": 0.27551295975166634,
+        "past_centroid_auroc": 0.6070991432068543,
+        "past_knn5_auroc": 0.6156670746634026,
+        "curr_linprobe_oracle_auroc": 0.8894736842105263
+      },
+      "machine-1-7": {
+        "regime_continuity": 0.011989295482635498,
+        "curr_centroid_auroc": 0.6275510204081632,
+        "curr_centroid_auprc": 0.33537420530623957,
+        "curr_knn5_auroc": 0.6662414965986394,
+        "curr_knn5_auprc": 0.32407476820394915,
+        "past_centroid_auroc": 0.563573883161512,
+        "past_knn5_auroc": 0.5721649484536082,
+        "curr_linprobe_oracle_auroc": 0.6811224489795918
+      },
+      "machine-3-7": {
+        "regime_continuity": 0.015492379665374756,
+        "curr_centroid_auroc": 0.46605876393110435,
+        "curr_centroid_auprc": 0.04796623810186197,
+        "curr_knn5_auroc": 0.5298885511651469,
+        "curr_knn5_auprc": 0.053752325368866725,
+        "past_centroid_auroc": 0.5408163265306123,
+        "past_knn5_auroc": 0.5,
+        "curr_linprobe_oracle_auroc": 0.7274569402228976
+      },
+      "machine-1-6": {
+        "regime_continuity": 0.013556420803070068,
+        "curr_centroid_auroc": 0.6014892443463873,
+        "curr_centroid_auprc": 0.5571053316601803,
+        "curr_knn5_auroc": 0.6759514616657474,
+        "curr_knn5_auprc": 0.599583565819471,
+        "past_centroid_auroc": 0.5977075761811574,
+        "past_knn5_auroc": 0.6046966731898239,
+        "curr_linprobe_oracle_auroc": 0.7553778268063982
+      },
+      "machine-2-3": {
+        "regime_continuity": 0.00856560468673706,
+        "curr_centroid_auroc": 0.5808045165843332,
+        "curr_centroid_auprc": 0.14243513249331527,
+        "curr_knn5_auroc": 0.5822159491884262,
+        "curr_knn5_auprc": 0.13862027075605157,
+        "past_centroid_auroc": 0.7065527065527066,
+        "past_knn5_auroc": 0.7065527065527066,
+        "curr_linprobe_oracle_auroc": 0.6196189131968948
+      },
+      "machine-3-8": {
+        "regime_continuity": 0.02135080099105835,
+        "curr_centroid_auroc": 0.7019464720194647,
+        "curr_centroid_auprc": 0.2393254638566193,
+        "curr_knn5_auroc": 0.6472019464720195,
+        "curr_knn5_auprc": 0.2400029443653942,
+        "past_centroid_auroc": 0.5245098039215687,
+        "past_knn5_auroc": 0.4748774509803922,
+        "curr_linprobe_oracle_auroc": 0.732360097323601
+      },
+      "machine-3-5": {
+        "regime_continuity": 0.025519251823425293,
+        "curr_centroid_auroc": 0.578030303030303,
+        "curr_centroid_auprc": 0.21124828795310743,
+        "curr_knn5_auroc": 0.5848484848484848,
+        "curr_knn5_auprc": 0.2447540017285115,
+        "past_centroid_auroc": 0.4602446483180428,
+        "past_knn5_auroc": 0.45183486238532106,
+        "curr_linprobe_oracle_auroc": 0.7333333333333334
+      },
+      "machine-3-3": {
+        "regime_continuity": 0.012968719005584717,
+        "curr_centroid_auroc": 0.520909757887014,
+        "curr_centroid_auprc": 0.2521416981874218,
+        "curr_knn5_auroc": 0.5807043286867205,
+        "curr_knn5_auprc": 0.289821857787181,
+        "past_centroid_auroc": 0.5339265850945496,
+        "past_knn5_auroc": 0.5124212087504635,
+        "curr_linprobe_oracle_auroc": 0.7615553925165077
+      },
+      "machine-1-1": {
+        "regime_continuity": 0.013926863670349121,
+        "curr_centroid_auroc": 0.6072727272727273,
+        "curr_centroid_auprc": 0.20020535836471764,
+        "curr_knn5_auroc": 0.6701818181818182,
+        "curr_knn5_auprc": 0.23061144412986484,
+        "past_centroid_auroc": 0.6348973607038123,
+        "past_knn5_auroc": 0.6953812316715542,
+        "curr_linprobe_oracle_auroc": 0.8632727272727272
+      },
+      "machine-1-2": {
+        "regime_continuity": 0.004668593406677246,
+        "curr_centroid_auroc": 0.4897624897624897,
+        "curr_centroid_auprc": 0.09603266337082372,
+        "curr_knn5_auroc": 0.5102375102375103,
+        "curr_knn5_auprc": 0.10343543230226718,
+        "past_centroid_auroc": 0.4553719008264462,
+        "past_knn5_auroc": 0.4057851239669421,
+        "curr_linprobe_oracle_auroc": 0.7977067977067978
+      },
+      "machine-2-1": {
+        "regime_continuity": 0.011739492416381836,
+        "curr_centroid_auroc": 0.4934210526315789,
+        "curr_centroid_auprc": 0.2231192646748465,
+        "curr_knn5_auroc": 0.5450404858299595,
+        "curr_knn5_auprc": 0.2215035647076104,
+        "past_centroid_auroc": 0.6223811957077159,
+        "past_knn5_auroc": 0.6463975472662238,
+        "curr_linprobe_oracle_auroc": 0.6649797570850202
+      },
+      "machine-2-8": {
+        "regime_continuity": 0.02754265069961548,
+        "curr_centroid_auroc": 0.6833333333333333,
+        "curr_centroid_auprc": 0.03901515151515152,
+        "curr_knn5_auroc": 0.9,
+        "curr_knn5_auprc": 0.10989010989010989,
+        "past_centroid_auroc": 0.6260504201680672,
+        "past_knn5_auroc": 0.5966386554621849
+      },
+      "machine-2-4": {
+        "regime_continuity": 0.009769201278686523,
+        "curr_centroid_auroc": 0.41691729323308274,
+        "curr_centroid_auprc": 0.21606610685447641,
+        "curr_knn5_auroc": 0.43947368421052635,
+        "curr_knn5_auprc": 0.30213073680016184,
+        "past_centroid_auroc": 0.5227963525835866,
+        "past_knn5_auroc": 0.46200607902735563,
+        "curr_linprobe_oracle_auroc": 0.4924812030075188
+      },
+      "machine-3-9": {
+        "regime_continuity": 0.03337585926055908,
+        "curr_centroid_auroc": 0.4167832167832168,
+        "curr_centroid_auprc": 0.03308375454745478,
+        "curr_knn5_auroc": 0.544055944055944,
+        "curr_knn5_auprc": 0.042194579371998726,
+        "past_centroid_auroc": 0.31690140845070425,
+        "past_knn5_auroc": 0.39859154929577467,
+        "curr_linprobe_oracle_auroc": 0.5384615384615384
+      },
+      "machine-3-6": {
+        "regime_continuity": 0.0128401517868042,
+        "curr_centroid_auroc": 0.5898785425101214,
+        "curr_centroid_auprc": 0.19017539636984826,
+        "curr_knn5_auroc": 0.748582995951417,
+        "curr_knn5_auprc": 0.3325248855338405,
+        "past_centroid_auroc": 0.4753161974704202,
+        "past_knn5_auroc": 0.5479396164830681,
+        "curr_linprobe_oracle_auroc": 0.8182186234817813
+      },
+      "machine-3-1": {
+        "regime_continuity": 0.02603977918624878,
+        "curr_centroid_auroc": 0.7640845070422535,
+        "curr_centroid_auprc": 0.12164870724783186,
+        "curr_knn5_auroc": 0.6572769953051644,
+        "curr_knn5_auprc": 0.14971893671169967,
+        "past_centroid_auroc": 0.34397163120567376,
+        "past_knn5_auroc": 0.35579196217494086,
+        "curr_linprobe_oracle_auroc": 0.4565727699530516
+      }
+    },
+    "CLIP_centered": {
+      "machine-1-5": {
+        "regime_continuity": 0.20806922763586044,
+        "curr_centroid_auroc": 0.8029556650246306,
+        "curr_centroid_auprc": 0.2439772460708421,
+        "curr_knn5_auroc": 0.5197044334975369,
+        "curr_knn5_auprc": 0.06534305928166212,
+        "past_centroid_auroc": 0.6459627329192547,
+        "past_knn5_auroc": 0.3341614906832298,
+        "curr_linprobe_oracle_auroc": 0.8386699507389163
+      },
+      "machine-2-7": {
+        "regime_continuity": 0.15725579112768173,
+        "curr_centroid_auroc": 0.48373408769448367,
+        "curr_centroid_auprc": 0.17155649092637848,
+        "curr_knn5_auroc": 0.5417256011315417,
+        "curr_knn5_auprc": 0.20799458372025115,
+        "past_centroid_auroc": 0.5814285714285714,
+        "past_knn5_auroc": 0.48904761904761906,
+        "curr_linprobe_oracle_auroc": 0.8420556341348421
+      },
+      "machine-2-6": {
+        "regime_continuity": 0.04397125542163849,
+        "curr_centroid_auroc": 0.5238095238095237,
+        "curr_centroid_auprc": 0.0696723769206722,
+        "curr_knn5_auroc": 0.7015873015873015,
+        "curr_knn5_auprc": 0.2528835683550703,
+        "past_centroid_auroc": 0.5131894484412471,
+        "past_knn5_auroc": 0.4908073541167066,
+        "curr_linprobe_oracle_auroc": 0.5674603174603174
+      },
+      "machine-3-2": {
+        "regime_continuity": 0.13010332733392715,
+        "curr_centroid_auroc": 0.6517482517482518,
+        "curr_centroid_auprc": 0.18140354361875738,
+        "curr_knn5_auroc": 0.5804195804195804,
+        "curr_knn5_auprc": 0.15074532026829274,
+        "past_centroid_auroc": 0.540151515151515,
+        "past_knn5_auroc": 0.6159090909090909,
+        "curr_linprobe_oracle_auroc": 0.5853146853146853
+      },
+      "machine-3-11": {
+        "regime_continuity": 0.26528143137693405,
+        "curr_centroid_auroc": 0.8551724137931035,
+        "curr_centroid_auprc": 0.21607142857142858,
+        "curr_knn5_auroc": 0.7885057471264367,
+        "curr_knn5_auprc": 0.05885225885225885,
+        "past_centroid_auroc": 0.8009259259259258,
+        "past_knn5_auroc": 0.5231481481481481
+      },
+      "machine-2-5": {
+        "regime_continuity": 0.11610744148492813,
+        "curr_centroid_auroc": 0.5867346938775511,
+        "curr_centroid_auprc": 0.24477664068097843,
+        "curr_knn5_auroc": 0.7185374149659864,
+        "curr_knn5_auprc": 0.3669137927482135,
+        "past_centroid_auroc": 0.5206185567010309,
+        "past_knn5_auroc": 0.41408934707903783,
+        "curr_linprobe_oracle_auroc": 0.7793367346938775
+      },
+      "machine-1-8": {
+        "regime_continuity": 0.1638968512415886,
+        "curr_centroid_auroc": 0.48304347826086946,
+        "curr_centroid_auprc": 0.1786962229069965,
+        "curr_knn5_auroc": 0.6843478260869564,
+        "curr_knn5_auprc": 0.3410547006139156,
+        "past_centroid_auroc": 0.4347826086956522,
+        "past_knn5_auroc": 0.4795783926218709,
+        "curr_linprobe_oracle_auroc": 0.7847826086956522
+      },
+      "machine-1-3": {
+        "regime_continuity": 0.27457453310489655,
+        "curr_centroid_auroc": 0.680672268907563,
+        "curr_centroid_auprc": 0.27863713306563126,
+        "curr_knn5_auroc": 0.565266106442577,
+        "curr_knn5_auprc": 0.18103902579283734,
+        "past_centroid_auroc": 0.4564479638009049,
+        "past_knn5_auroc": 0.5135746606334841,
+        "curr_linprobe_oracle_auroc": 0.7434173669467787
+      },
+      "machine-3-4": {
+        "regime_continuity": 0.08695563673973083,
+        "curr_centroid_auroc": 0.5840840840840841,
+        "curr_centroid_auprc": 0.19114152796286737,
+        "curr_knn5_auroc": 0.5953453453453453,
+        "curr_knn5_auprc": 0.12845182559126136,
+        "past_centroid_auroc": 0.4598484848484849,
+        "past_knn5_auroc": 0.5356060606060606,
+        "curr_linprobe_oracle_auroc": 0.3993993993993994
+      },
+      "machine-2-2": {
+        "regime_continuity": 0.136230006814003,
+        "curr_centroid_auroc": 0.5212339743589743,
+        "curr_centroid_auprc": 0.23408142970142023,
+        "curr_knn5_auroc": 0.37059294871794873,
+        "curr_knn5_auprc": 0.18484355685828008,
+        "past_centroid_auroc": 0.44251012145748986,
+        "past_knn5_auroc": 0.31012145748987857,
+        "curr_linprobe_oracle_auroc": 0.7908653846153846
+      },
+      "machine-1-4": {
+        "regime_continuity": 0.09168936684727669,
+        "curr_centroid_auroc": 0.7862149532710281,
+        "curr_centroid_auprc": 0.3874100123040801,
+        "curr_knn5_auroc": 0.6296728971962617,
+        "curr_knn5_auprc": 0.1714142613379041,
+        "past_centroid_auroc": 0.4693396226415094,
+        "past_knn5_auroc": 0.535377358490566,
+        "curr_linprobe_oracle_auroc": 0.7949766355140188
+      },
+      "machine-3-10": {
+        "regime_continuity": 0.14531360939145088,
+        "curr_centroid_auroc": 0.4661064425770308,
+        "curr_centroid_auprc": 0.16500976164410722,
+        "curr_knn5_auroc": 0.4689075630252101,
+        "curr_knn5_auprc": 0.150341057074338,
+        "past_centroid_auroc": 0.4375,
+        "past_knn5_auroc": 0.5059523809523809,
+        "curr_linprobe_oracle_auroc": 0.8352941176470589
+      },
+      "machine-2-9": {
+        "regime_continuity": 0.09669755399227142,
+        "curr_centroid_auroc": 0.7246963562753037,
+        "curr_centroid_auprc": 0.2539537208511507,
+        "curr_knn5_auroc": 0.7534412955465587,
+        "curr_knn5_auprc": 0.23732855669454345,
+        "past_centroid_auroc": 0.5650754793961648,
+        "past_knn5_auroc": 0.6054671562627499,
+        "curr_linprobe_oracle_auroc": 0.9093117408906882
+      },
+      "machine-1-7": {
+        "regime_continuity": 0.10798084642738104,
+        "curr_centroid_auroc": 0.6220238095238095,
+        "curr_centroid_auprc": 0.2659819435095321,
+        "curr_knn5_auroc": 0.5539965986394558,
+        "curr_knn5_auprc": 0.2839763078313408,
+        "past_centroid_auroc": 0.5670103092783505,
+        "past_knn5_auroc": 0.5197594501718213,
+        "curr_linprobe_oracle_auroc": 0.6840986394557823
+      },
+      "machine-3-7": {
+        "regime_continuity": 0.14965782314538956,
+        "curr_centroid_auroc": 0.5876393110435664,
+        "curr_centroid_auprc": 0.06006678980631723,
+        "curr_knn5_auroc": 0.5410334346504558,
+        "curr_knn5_auprc": 0.07601404726341532,
+        "past_centroid_auroc": 0.4642857142857143,
+        "past_knn5_auroc": 0.4102040816326531,
+        "curr_linprobe_oracle_auroc": 0.6859169199594731
+      },
+      "machine-1-6": {
+        "regime_continuity": 0.12277370691299438,
+        "curr_centroid_auroc": 0.704357418643133,
+        "curr_centroid_auprc": 0.620688006153531,
+        "curr_knn5_auroc": 0.6566464423607281,
+        "curr_knn5_auprc": 0.5133362687363379,
+        "past_centroid_auroc": 0.6063740564719038,
+        "past_knn5_auroc": 0.5485043332401454,
+        "curr_linprobe_oracle_auroc": 0.7821290678433536
+      },
+      "machine-2-3": {
+        "regime_continuity": 0.08730874955654144,
+        "curr_centroid_auroc": 0.4678899082568808,
+        "curr_centroid_auprc": 0.12810961861220196,
+        "curr_knn5_auroc": 0.6287932251235003,
+        "curr_knn5_auprc": 0.1684387239877154,
+        "past_centroid_auroc": 0.47649572649572647,
+        "past_knn5_auroc": 0.6488603988603989,
+        "curr_linprobe_oracle_auroc": 0.6485532815808045
+      },
+      "machine-3-8": {
+        "regime_continuity": 0.1547076404094696,
+        "curr_centroid_auroc": 0.7274939172749392,
+        "curr_centroid_auprc": 0.2785260132451738,
+        "curr_knn5_auroc": 0.4160583941605839,
+        "curr_knn5_auprc": 0.1187823831445253,
+        "past_centroid_auroc": 0.7150735294117647,
+        "past_knn5_auroc": 0.3449754901960784,
+        "curr_linprobe_oracle_auroc": 0.787712895377129
+      },
+      "machine-3-5": {
+        "regime_continuity": 0.2421744391322136,
+        "curr_centroid_auroc": 0.5484848484848485,
+        "curr_centroid_auprc": 0.15250116591972676,
+        "curr_knn5_auroc": 0.6431818181818182,
+        "curr_knn5_auprc": 0.14793919505680903,
+        "past_centroid_auroc": 0.3662079510703364,
+        "past_knn5_auroc": 0.5160550458715596,
+        "curr_linprobe_oracle_auroc": 0.7772727272727273
+      },
+      "machine-3-3": {
+        "regime_continuity": 0.14119701087474823,
+        "curr_centroid_auroc": 0.6280264123257521,
+        "curr_centroid_auprc": 0.30831846043323763,
+        "curr_knn5_auroc": 0.5814380044020544,
+        "curr_knn5_auprc": 0.2980110323155223,
+        "past_centroid_auroc": 0.5009269558769003,
+        "past_knn5_auroc": 0.5168705969595847,
+        "curr_linprobe_oracle_auroc": 0.7945707997065297
+      },
+      "machine-1-1": {
+        "regime_continuity": 0.1306893639266491,
+        "curr_centroid_auroc": 0.6076363636363636,
+        "curr_centroid_auprc": 0.19927558120975664,
+        "curr_knn5_auroc": 0.6163636363636363,
+        "curr_knn5_auprc": 0.3623345796106381,
+        "past_centroid_auroc": 0.6627565982404692,
+        "past_knn5_auroc": 0.5252932551319648,
+        "curr_linprobe_oracle_auroc": 0.9029090909090909
+      },
+      "machine-1-2": {
+        "regime_continuity": 0.04799661785364151,
+        "curr_centroid_auroc": 0.3857493857493857,
+        "curr_centroid_auprc": 0.07865428515747447,
+        "curr_knn5_auroc": 0.5028665028665029,
+        "curr_knn5_auprc": 0.10641461972699494,
+        "past_centroid_auroc": 0.443801652892562,
+        "past_knn5_auroc": 0.456198347107438,
+        "curr_linprobe_oracle_auroc": 0.7878787878787878
+      },
+      "machine-2-1": {
+        "regime_continuity": 0.11139927059412003,
+        "curr_centroid_auroc": 0.5875506072874493,
+        "curr_centroid_auprc": 0.2299307225757313,
+        "curr_knn5_auroc": 0.6270242914979758,
+        "curr_knn5_auprc": 0.2096903019497431,
+        "past_centroid_auroc": 0.5932549821154829,
+        "past_knn5_auroc": 0.6167603474706183,
+        "curr_linprobe_oracle_auroc": 0.6892712550607287
+      },
+      "machine-2-8": {
+        "regime_continuity": 0.29108279943466187,
+        "curr_centroid_auroc": 0.5416666666666666,
+        "curr_centroid_auprc": 0.025932953826691967,
+        "curr_knn5_auroc": 0.8791666666666667,
+        "curr_knn5_auprc": 0.09545454545454546,
+        "past_centroid_auroc": 0.6890756302521008,
+        "past_knn5_auroc": 0.5168067226890756
+      },
+      "machine-2-4": {
+        "regime_continuity": 0.07590223848819733,
+        "curr_centroid_auroc": 0.4665413533834587,
+        "curr_centroid_auprc": 0.23335985906359757,
+        "curr_knn5_auroc": 0.4962406015037594,
+        "curr_knn5_auprc": 0.279205680107067,
+        "past_centroid_auroc": 0.4167933130699088,
+        "past_knn5_auroc": 0.4521276595744681,
+        "curr_linprobe_oracle_auroc": 0.48458646616541357
+      },
+      "machine-3-9": {
+        "regime_continuity": 0.3310817629098892,
+        "curr_centroid_auroc": 0.4531468531468531,
+        "curr_centroid_auprc": 0.0363067854143719,
+        "curr_knn5_auroc": 0.7524475524475525,
+        "curr_knn5_auprc": 0.10458437761069339,
+        "past_centroid_auroc": 0.37746478873239436,
+        "past_knn5_auroc": 0.5070422535211268,
+        "curr_linprobe_oracle_auroc": 0.5230769230769231
+      },
+      "machine-3-6": {
+        "regime_continuity": 0.1346123069524765,
+        "curr_centroid_auroc": 0.6080971659919028,
+        "curr_centroid_auprc": 0.1561759304190723,
+        "curr_knn5_auroc": 0.7910931174089069,
+        "curr_knn5_auprc": 0.38161273742672663,
+        "past_centroid_auroc": 0.5148918808649531,
+        "past_knn5_auroc": 0.5981232150142799,
+        "curr_linprobe_oracle_auroc": 0.831174089068826
+      },
+      "machine-3-1": {
+        "regime_continuity": 0.23689740896224976,
+        "curr_centroid_auroc": 0.6514084507042253,
+        "curr_centroid_auprc": 0.07734473730031349,
+        "curr_knn5_auroc": 0.5211267605633804,
+        "curr_knn5_auprc": 0.20723517801899238,
+        "past_centroid_auroc": 0.4137115839243499,
+        "past_knn5_auroc": 0.41962174940898345,
+        "curr_linprobe_oracle_auroc": 0.44366197183098594
+      }
+    },
+    "TFIDF_SVD64": {
+      "machine-1-5": {
+        "regime_continuity": 0.02978089451789856,
+        "curr_centroid_auroc": 0.6995073891625616,
+        "curr_centroid_auprc": 0.13558011968347616,
+        "curr_knn5_auroc": 0.8312807881773399,
+        "curr_knn5_auprc": 0.1752028058652378,
+        "past_centroid_auroc": 0.5031055900621118,
+        "past_knn5_auroc": 0.537888198757764,
+        "curr_linprobe_oracle_auroc": 0.7967980295566502
+      },
+      "machine-2-7": {
+        "regime_continuity": 0.046181678771972656,
+        "curr_centroid_auroc": 0.5223950966525224,
+        "curr_centroid_auprc": 0.18846631987594442,
+        "curr_knn5_auroc": 0.6096181046676097,
+        "curr_knn5_auprc": 0.23691031295317838,
+        "past_centroid_auroc": 0.47142857142857136,
+        "past_knn5_auroc": 0.4804761904761905,
+        "curr_linprobe_oracle_auroc": 0.8778877887788779
+      },
+      "machine-2-6": {
+        "regime_continuity": 0.021907269954681396,
+        "curr_centroid_auroc": 0.7087301587301587,
+        "curr_centroid_auprc": 0.12893290056410622,
+        "curr_knn5_auroc": 0.8214285714285714,
+        "curr_knn5_auprc": 0.18381156421882894,
+        "past_centroid_auroc": 0.41087130295763385,
+        "past_knn5_auroc": 0.513189448441247,
+        "curr_linprobe_oracle_auroc": 0.8174603174603174
+      },
+      "machine-3-2": {
+        "regime_continuity": 0.0337730348110199,
+        "curr_centroid_auroc": 0.6013986013986015,
+        "curr_centroid_auprc": 0.17786638628101767,
+        "curr_knn5_auroc": 0.4986013986013986,
+        "curr_knn5_auprc": 0.15999150166422021,
+        "past_centroid_auroc": 0.5174242424242423,
+        "past_knn5_auroc": 0.5878787878787879,
+        "curr_linprobe_oracle_auroc": 0.5811188811188812
+      },
+      "machine-3-11": {
+        "regime_continuity": 0.05862337350845337,
+        "curr_centroid_auroc": 0.5356321839080459,
+        "curr_centroid_auprc": 0.029301327973894346,
+        "curr_knn5_auroc": 0.6712643678160919,
+        "curr_knn5_auprc": 0.038522897897897895,
+        "past_centroid_auroc": 0.6597222222222222,
+        "past_knn5_auroc": 0.7731481481481481
+      },
+      "machine-2-5": {
+        "regime_continuity": 0.04861900210380554,
+        "curr_centroid_auroc": 0.5680272108843538,
+        "curr_centroid_auprc": 0.3167107691127949,
+        "curr_knn5_auroc": 0.5841836734693877,
+        "curr_knn5_auprc": 0.2455356487216953,
+        "past_centroid_auroc": 0.6073883161512027,
+        "past_knn5_auroc": 0.40850515463917525,
+        "curr_linprobe_oracle_auroc": 0.8001700680272108
+      },
+      "machine-1-8": {
+        "regime_continuity": 0.03355109691619873,
+        "curr_centroid_auroc": 0.6343478260869565,
+        "curr_centroid_auprc": 0.2884891176074229,
+        "curr_knn5_auroc": 0.6465217391304348,
+        "curr_knn5_auprc": 0.28861864902755885,
+        "past_centroid_auroc": 0.5125164690382081,
+        "past_knn5_auroc": 0.5436978480456742,
+        "curr_linprobe_oracle_auroc": 0.8047826086956522
+      },
+      "machine-1-3": {
+        "regime_continuity": 0.09747397899627686,
+        "curr_centroid_auroc": 0.6263305322128851,
+        "curr_centroid_auprc": 0.2514678723259959,
+        "curr_knn5_auroc": 0.6302521008403362,
+        "curr_knn5_auprc": 0.1947887132968488,
+        "past_centroid_auroc": 0.6029411764705882,
+        "past_knn5_auroc": 0.622737556561086,
+        "curr_linprobe_oracle_auroc": 0.5831932773109244
+      },
+      "machine-3-4": {
+        "regime_continuity": 0.005367368459701538,
+        "curr_centroid_auroc": 0.33258258258258255,
+        "curr_centroid_auprc": 0.07500509461364468,
+        "curr_knn5_auroc": 0.6253753753753755,
+        "curr_knn5_auprc": 0.1371870332237873,
+        "past_centroid_auroc": 0.3356060606060606,
+        "past_knn5_auroc": 0.446969696969697,
+        "curr_linprobe_oracle_auroc": 0.5315315315315315
+      },
+      "machine-2-2": {
+        "regime_continuity": 0.07355141639709473,
+        "curr_centroid_auroc": 0.547676282051282,
+        "curr_centroid_auprc": 0.29998716237563916,
+        "curr_knn5_auroc": 0.5424679487179488,
+        "curr_knn5_auprc": 0.32494426156509115,
+        "past_centroid_auroc": 0.4473684210526316,
+        "past_knn5_auroc": 0.4202429149797571,
+        "curr_linprobe_oracle_auroc": 0.782451923076923
+      },
+      "machine-1-4": {
+        "regime_continuity": 0.01582634449005127,
+        "curr_centroid_auroc": 0.6127336448598131,
+        "curr_centroid_auprc": 0.26000069189651925,
+        "curr_knn5_auroc": 0.7494158878504673,
+        "curr_knn5_auprc": 0.2996602632336734,
+        "past_centroid_auroc": 0.3779481132075472,
+        "past_knn5_auroc": 0.4616745283018868,
+        "curr_linprobe_oracle_auroc": 0.6098130841121495
+      },
+      "machine-3-10": {
+        "regime_continuity": 0.051042258739471436,
+        "curr_centroid_auroc": 0.5647058823529412,
+        "curr_centroid_auprc": 0.17444029368815772,
+        "curr_knn5_auroc": 0.5299719887955182,
+        "curr_knn5_auprc": 0.14489323733125026,
+        "past_centroid_auroc": 0.4023809523809524,
+        "past_knn5_auroc": 0.5089285714285714,
+        "curr_linprobe_oracle_auroc": 0.8745098039215686
+      },
+      "machine-2-9": {
+        "regime_continuity": 0.047195494174957275,
+        "curr_centroid_auroc": 0.5809716599190283,
+        "curr_centroid_auprc": 0.22030662187024347,
+        "curr_knn5_auroc": 0.7004048582995952,
+        "curr_knn5_auprc": 0.21575512541302613,
+        "past_centroid_auroc": 0.6266829865361077,
+        "past_knn5_auroc": 0.5940432476540187,
+        "curr_linprobe_oracle_auroc": 0.8878542510121457
+      },
+      "machine-1-7": {
+        "regime_continuity": 0.05153244733810425,
+        "curr_centroid_auroc": 0.6194727891156463,
+        "curr_centroid_auprc": 0.4207351067384867,
+        "curr_knn5_auroc": 0.5382653061224489,
+        "curr_knn5_auprc": 0.20983038911375584,
+        "past_centroid_auroc": 0.6202749140893471,
+        "past_knn5_auroc": 0.5571305841924399,
+        "curr_linprobe_oracle_auroc": 0.7678571428571429
+      },
+      "machine-3-7": {
+        "regime_continuity": 0.03899282217025757,
+        "curr_centroid_auroc": 0.6960486322188449,
+        "curr_centroid_auprc": 0.3919055064244496,
+        "curr_knn5_auroc": 0.8723404255319149,
+        "curr_knn5_auprc": 0.46639813820264947,
+        "past_centroid_auroc": 0.44693877551020406,
+        "past_knn5_auroc": 0.676530612244898,
+        "curr_linprobe_oracle_auroc": 0.8074974670719351
+      },
+      "machine-1-6": {
+        "regime_continuity": 0.09286639094352722,
+        "curr_centroid_auroc": 0.5057915057915058,
+        "curr_centroid_auprc": 0.4263002586149933,
+        "curr_knn5_auroc": 0.66988416988417,
+        "curr_knn5_auprc": 0.566763818101544,
+        "past_centroid_auroc": 0.5345261392228123,
+        "past_knn5_auroc": 0.5963097567794242,
+        "curr_linprobe_oracle_auroc": 0.76861555432984
+      },
+      "machine-2-3": {
+        "regime_continuity": 0.09337985515594482,
+        "curr_centroid_auroc": 0.3027522935779816,
+        "curr_centroid_auprc": 0.07715092184910513,
+        "curr_knn5_auroc": 0.5045871559633027,
+        "curr_knn5_auprc": 0.10969124710606767,
+        "past_centroid_auroc": 0.3767806267806268,
+        "past_knn5_auroc": 0.512108262108262,
+        "curr_linprobe_oracle_auroc": 0.7163020465772759
+      },
+      "machine-3-8": {
+        "regime_continuity": 0.08508998155593872,
+        "curr_centroid_auroc": 0.45072992700729925,
+        "curr_centroid_auprc": 0.08020260828575065,
+        "curr_knn5_auroc": 0.7366180048661801,
+        "curr_knn5_auprc": 0.16763530195571277,
+        "past_centroid_auroc": 0.3449754901960784,
+        "past_knn5_auroc": 0.5839460784313726,
+        "curr_linprobe_oracle_auroc": 0.7779805352798054
+      },
+      "machine-3-5": {
+        "regime_continuity": 0.08172279596328735,
+        "curr_centroid_auroc": 0.5015151515151515,
+        "curr_centroid_auprc": 0.10395148450246178,
+        "curr_knn5_auroc": 0.4143939393939394,
+        "curr_knn5_auprc": 0.1012073231256308,
+        "past_centroid_auroc": 0.5626911314984709,
+        "past_knn5_auroc": 0.4847094801223242,
+        "curr_linprobe_oracle_auroc": 0.4181818181818182
+      },
+      "machine-3-3": {
+        "regime_continuity": 0.0050383806228637695,
+        "curr_centroid_auroc": 0.6162876008804109,
+        "curr_centroid_auprc": 0.30336085498451043,
+        "curr_knn5_auroc": 0.5447542186353633,
+        "curr_knn5_auprc": 0.24665302008246112,
+        "past_centroid_auroc": 0.47868001483129397,
+        "past_knn5_auroc": 0.44048943270300334,
+        "curr_linprobe_oracle_auroc": 0.8125458547322084
+      },
+      "machine-1-1": {
+        "regime_continuity": 0.034525066614151,
+        "curr_centroid_auroc": 0.6872727272727274,
+        "curr_centroid_auprc": 0.30813861597835723,
+        "curr_knn5_auroc": 0.5512727272727272,
+        "curr_knn5_auprc": 0.1593815781313503,
+        "past_centroid_auroc": 0.6528592375366569,
+        "past_knn5_auroc": 0.6708211143695014,
+        "curr_linprobe_oracle_auroc": 0.8716363636363637
+      },
+      "machine-1-2": {
+        "regime_continuity": 0.02436038851737976,
+        "curr_centroid_auroc": 0.47420147420147424,
+        "curr_centroid_auprc": 0.10339975868826545,
+        "curr_knn5_auroc": 0.5274365274365274,
+        "curr_knn5_auprc": 0.10620513850802527,
+        "past_centroid_auroc": 0.4586776859504132,
+        "past_knn5_auroc": 0.3206611570247934,
+        "curr_linprobe_oracle_auroc": 0.7272727272727273
+      },
+      "machine-2-1": {
+        "regime_continuity": 0.016972392797470093,
+        "curr_centroid_auroc": 0.4736842105263158,
+        "curr_centroid_auprc": 0.15455218488732264,
+        "curr_knn5_auroc": 0.4741902834008097,
+        "curr_knn5_auprc": 0.17986832289046878,
+        "past_centroid_auroc": 0.516096065406234,
+        "past_knn5_auroc": 0.4966785896780787,
+        "curr_linprobe_oracle_auroc": 0.6330971659919028
+      },
+      "machine-2-8": {
+        "regime_continuity": 0.11809855699539185,
+        "curr_centroid_auroc": 0.7583333333333333,
+        "curr_centroid_auprc": 0.04816017316017316,
+        "curr_knn5_auroc": 0.8583333333333333,
+        "curr_knn5_auprc": 0.1553030303030303,
+        "past_centroid_auroc": 0.5294117647058824,
+        "past_knn5_auroc": 0.7394957983193278
+      },
+      "machine-2-4": {
+        "regime_continuity": 0.022145479917526245,
+        "curr_centroid_auroc": 0.5063909774436091,
+        "curr_centroid_auprc": 0.27747539417966466,
+        "curr_knn5_auroc": 0.6199248120300752,
+        "curr_knn5_auprc": 0.3503346388084741,
+        "past_centroid_auroc": 0.49506079027355626,
+        "past_knn5_auroc": 0.5516717325227963,
+        "curr_linprobe_oracle_auroc": 0.4567669172932331
+      },
+      "machine-3-9": {
+        "regime_continuity": 0.11881831288337708,
+        "curr_centroid_auroc": 0.48951048951048953,
+        "curr_centroid_auprc": 0.03904481944086449,
+        "curr_knn5_auroc": 0.5370629370629371,
+        "curr_knn5_auprc": 0.04521875697608761,
+        "past_centroid_auroc": 0.4,
+        "past_knn5_auroc": 0.504225352112676,
+        "curr_linprobe_oracle_auroc": 0.6433566433566433
+      },
+      "machine-3-6": {
+        "regime_continuity": 0.05553033947944641,
+        "curr_centroid_auroc": 0.6846153846153846,
+        "curr_centroid_auprc": 0.2877462673194543,
+        "curr_knn5_auroc": 0.5651821862348178,
+        "curr_knn5_auprc": 0.22732354322254225,
+        "past_centroid_auroc": 0.5532435740514074,
+        "past_knn5_auroc": 0.584251325989392,
+        "curr_linprobe_oracle_auroc": 0.8562753036437247
+      },
+      "machine-3-1": {
+        "regime_continuity": 0.09235680103302002,
+        "curr_centroid_auroc": 0.5833333333333334,
+        "curr_centroid_auprc": 0.06973585452904706,
+        "curr_knn5_auroc": 0.5833333333333334,
+        "curr_knn5_auprc": 0.07156871159903519,
+        "past_centroid_auroc": 0.33924349881796684,
+        "past_knn5_auroc": 0.5141843971631205,
+        "curr_linprobe_oracle_auroc": 0.45070422535211274
+      }
+    },
+    "BGE_base_raw": {
+      "machine-1-5": {
+        "regime_continuity": 0.025472521781921387,
+        "curr_centroid_auroc": 0.8004926108374385,
+        "curr_centroid_auprc": 0.13993826739168355,
+        "curr_knn5_auroc": 0.8041871921182266,
+        "curr_knn5_auprc": 0.15036273250558965,
+        "past_centroid_auroc": 0.5577639751552795,
+        "past_knn5_auroc": 0.5279503105590062,
+        "curr_linprobe_oracle_auroc": 0.7697044334975369
+      },
+      "machine-2-7": {
+        "regime_continuity": 0.024241149425506592,
+        "curr_centroid_auroc": 0.4573314474304573,
+        "curr_centroid_auprc": 0.21706047296219824,
+        "curr_knn5_auroc": 0.5478547854785478,
+        "curr_knn5_auprc": 0.24209777320430223,
+        "past_centroid_auroc": 0.3533333333333334,
+        "past_knn5_auroc": 0.38619047619047614,
+        "curr_linprobe_oracle_auroc": 0.884959924563885
+      },
+      "machine-2-6": {
+        "regime_continuity": 0.011729180812835693,
+        "curr_centroid_auroc": 0.8388888888888889,
+        "curr_centroid_auprc": 0.17566930355888044,
+        "curr_knn5_auroc": 0.8365079365079364,
+        "curr_knn5_auprc": 0.20061531459380924,
+        "past_centroid_auroc": 0.5347721822541966,
+        "past_knn5_auroc": 0.4636290967226219,
+        "curr_linprobe_oracle_auroc": 0.7301587301587301
+      },
+      "machine-3-2": {
+        "regime_continuity": 0.03150522708892822,
+        "curr_centroid_auroc": 0.4811188811188811,
+        "curr_centroid_auprc": 0.11338934364005587,
+        "curr_knn5_auroc": 0.4944055944055944,
+        "curr_knn5_auprc": 0.11003972652339267,
+        "past_centroid_auroc": 0.48484848484848486,
+        "past_knn5_auroc": 0.4924242424242424,
+        "curr_linprobe_oracle_auroc": 0.6755244755244756
+      },
+      "machine-3-11": {
+        "regime_continuity": 0.020468533039093018,
+        "curr_centroid_auroc": 0.7103448275862069,
+        "curr_centroid_auprc": 0.360442304262529,
+        "curr_knn5_auroc": 0.8206896551724138,
+        "curr_knn5_auprc": 0.3753246753246753,
+        "past_centroid_auroc": 0.4930555555555555,
+        "past_knn5_auroc": 0.6296296296296295
+      },
+      "machine-2-5": {
+        "regime_continuity": 0.02276402711868286,
+        "curr_centroid_auroc": 0.6998299319727891,
+        "curr_centroid_auprc": 0.4368225735754726,
+        "curr_knn5_auroc": 0.7534013605442177,
+        "curr_knn5_auprc": 0.4578569254512758,
+        "past_centroid_auroc": 0.597938144329897,
+        "past_knn5_auroc": 0.515893470790378,
+        "curr_linprobe_oracle_auroc": 0.8660714285714286
+      },
+      "machine-1-8": {
+        "regime_continuity": 0.023456335067749023,
+        "curr_centroid_auroc": 0.6739130434782609,
+        "curr_centroid_auprc": 0.4172247633349542,
+        "curr_knn5_auroc": 0.7556521739130435,
+        "curr_knn5_auprc": 0.4801049238281996,
+        "past_centroid_auroc": 0.52832674571805,
+        "past_knn5_auroc": 0.5761967501097935,
+        "curr_linprobe_oracle_auroc": 0.8343478260869565
+      },
+      "machine-1-3": {
+        "regime_continuity": 0.042617738246917725,
+        "curr_centroid_auroc": 0.7198879551820728,
+        "curr_centroid_auprc": 0.35213327184490406,
+        "curr_knn5_auroc": 0.7680672268907562,
+        "curr_knn5_auprc": 0.44817899498847974,
+        "past_centroid_auroc": 0.5542986425339367,
+        "past_knn5_auroc": 0.630656108597285,
+        "curr_linprobe_oracle_auroc": 0.6476190476190476
+      },
+      "machine-3-4": {
+        "regime_continuity": 0.007529735565185547,
+        "curr_centroid_auroc": 0.6463963963963963,
+        "curr_centroid_auprc": 0.2296914863942469,
+        "curr_knn5_auroc": 0.707957957957958,
+        "curr_knn5_auprc": 0.25158408746378164,
+        "past_centroid_auroc": 0.49318181818181817,
+        "past_knn5_auroc": 0.5780303030303031,
+        "curr_linprobe_oracle_auroc": 0.5833333333333334
+      },
+      "machine-2-2": {
+        "regime_continuity": 0.024443864822387695,
+        "curr_centroid_auroc": 0.6390224358974359,
+        "curr_centroid_auprc": 0.3474126003336716,
+        "curr_knn5_auroc": 0.6173878205128206,
+        "curr_knn5_auprc": 0.2858884505363681,
+        "past_centroid_auroc": 0.5720647773279351,
+        "past_knn5_auroc": 0.557085020242915,
+        "curr_linprobe_oracle_auroc": 0.8080929487179488
+      },
+      "machine-1-4": {
+        "regime_continuity": 0.021252989768981934,
+        "curr_centroid_auroc": 0.6892523364485981,
+        "curr_centroid_auprc": 0.2728690597384553,
+        "curr_knn5_auroc": 0.7546728971962617,
+        "curr_knn5_auprc": 0.3776239792474561,
+        "past_centroid_auroc": 0.39740566037735847,
+        "past_knn5_auroc": 0.4345518867924528,
+        "curr_linprobe_oracle_auroc": 0.8084112149532711
+      },
+      "machine-3-10": {
+        "regime_continuity": 0.03196239471435547,
+        "curr_centroid_auroc": 0.5747899159663865,
+        "curr_centroid_auprc": 0.20773230788121505,
+        "curr_knn5_auroc": 0.6336134453781512,
+        "curr_knn5_auprc": 0.2167149344603805,
+        "past_centroid_auroc": 0.549404761904762,
+        "past_knn5_auroc": 0.5648809523809524,
+        "curr_linprobe_oracle_auroc": 0.7927170868347339
+      },
+      "machine-2-9": {
+        "regime_continuity": 0.028273701667785645,
+        "curr_centroid_auroc": 0.7109311740890688,
+        "curr_centroid_auprc": 0.35800479515564304,
+        "curr_knn5_auroc": 0.7417004048582996,
+        "curr_knn5_auprc": 0.3068015556783825,
+        "past_centroid_auroc": 0.6466748266013872,
+        "past_knn5_auroc": 0.6148510811913505,
+        "curr_linprobe_oracle_auroc": 0.9105263157894736
+      },
+      "machine-1-7": {
+        "regime_continuity": 0.01390010118484497,
+        "curr_centroid_auroc": 0.5663265306122449,
+        "curr_centroid_auprc": 0.3338599640912374,
+        "curr_knn5_auroc": 0.6194727891156463,
+        "curr_knn5_auprc": 0.3746599539256307,
+        "past_centroid_auroc": 0.509020618556701,
+        "past_knn5_auroc": 0.5743127147766324,
+        "curr_linprobe_oracle_auroc": 0.697704081632653
+      },
+      "machine-3-7": {
+        "regime_continuity": 0.012431561946868896,
+        "curr_centroid_auroc": 0.7406281661600811,
+        "curr_centroid_auprc": 0.23913433477385881,
+        "curr_knn5_auroc": 0.7771023302938197,
+        "curr_knn5_auprc": 0.285121676569045,
+        "past_centroid_auroc": 0.5306122448979591,
+        "past_knn5_auroc": 0.5714285714285714,
+        "curr_linprobe_oracle_auroc": 0.7578520770010131
+      },
+      "machine-1-6": {
+        "regime_continuity": 0.045520901679992676,
+        "curr_centroid_auroc": 0.555984555984556,
+        "curr_centroid_auprc": 0.5452438034435713,
+        "curr_knn5_auroc": 0.6478212906784335,
+        "curr_knn5_auprc": 0.5758383616389402,
+        "past_centroid_auroc": 0.6060944925915572,
+        "past_knn5_auroc": 0.5761811573944646,
+        "curr_linprobe_oracle_auroc": 0.7937120794263652
+      },
+      "machine-2-3": {
+        "regime_continuity": 0.03229910135269165,
+        "curr_centroid_auroc": 0.4954128440366972,
+        "curr_centroid_auprc": 0.24290437183960653,
+        "curr_knn5_auroc": 0.6358503881439661,
+        "curr_knn5_auprc": 0.2651738531729857,
+        "past_centroid_auroc": 0.6602564102564104,
+        "past_knn5_auroc": 0.7521367521367521,
+        "curr_linprobe_oracle_auroc": 0.7515878616796048
+      },
+      "machine-3-8": {
+        "regime_continuity": 0.039691030979156494,
+        "curr_centroid_auroc": 0.6344282238442822,
+        "curr_centroid_auprc": 0.12449055968026757,
+        "curr_knn5_auroc": 0.7250608272506083,
+        "curr_knn5_auprc": 0.3101777898353594,
+        "past_centroid_auroc": 0.4632352941176471,
+        "past_knn5_auroc": 0.5128676470588235,
+        "curr_linprobe_oracle_auroc": 0.8290754257907542
+      },
+      "machine-3-5": {
+        "regime_continuity": 0.03708446025848389,
+        "curr_centroid_auroc": 0.6446969696969697,
+        "curr_centroid_auprc": 0.1836313289527834,
+        "curr_knn5_auroc": 0.6499999999999999,
+        "curr_knn5_auprc": 0.20001381283425743,
+        "past_centroid_auroc": 0.5282874617737002,
+        "past_knn5_auroc": 0.5496941896024465,
+        "curr_linprobe_oracle_auroc": 0.5696969696969697
+      },
+      "machine-3-3": {
+        "regime_continuity": 0.012803196907043457,
+        "curr_centroid_auroc": 0.6089508437270726,
+        "curr_centroid_auprc": 0.2973904901444439,
+        "curr_knn5_auroc": 0.6357300073367572,
+        "curr_knn5_auprc": 0.3036377475496346,
+        "past_centroid_auroc": 0.5053763440860215,
+        "past_knn5_auroc": 0.5239154616240267,
+        "curr_linprobe_oracle_auroc": 0.8110785033015406
+      },
+      "machine-1-1": {
+        "regime_continuity": 0.022354483604431152,
+        "curr_centroid_auroc": 0.7894545454545454,
+        "curr_centroid_auprc": 0.4356023643123667,
+        "curr_knn5_auroc": 0.8039999999999999,
+        "curr_knn5_auprc": 0.4465844426602523,
+        "past_centroid_auroc": 0.7265395894428153,
+        "past_knn5_auroc": 0.751466275659824,
+        "curr_linprobe_oracle_auroc": 0.9294545454545455
+      },
+      "machine-1-2": {
+        "regime_continuity": 0.016446292400360107,
+        "curr_centroid_auroc": 0.47338247338247336,
+        "curr_centroid_auprc": 0.09358758930746186,
+        "curr_knn5_auroc": 0.4152334152334152,
+        "curr_knn5_auprc": 0.12368984297633566,
+        "past_centroid_auroc": 0.44380165289256196,
+        "past_knn5_auroc": 0.4388429752066116,
+        "curr_linprobe_oracle_auroc": 0.7772317772317772
+      },
+      "machine-2-1": {
+        "regime_continuity": 0.02384132146835327,
+        "curr_centroid_auroc": 0.5738866396761134,
+        "curr_centroid_auprc": 0.21668079917883373,
+        "curr_knn5_auroc": 0.5283400809716599,
+        "curr_knn5_auprc": 0.18327573122647517,
+        "past_centroid_auroc": 0.4236075625958099,
+        "past_knn5_auroc": 0.4731732243229433,
+        "curr_linprobe_oracle_auroc": 0.7100202429149798
+      },
+      "machine-2-8": {
+        "regime_continuity": 0.05252259969711304,
+        "curr_centroid_auroc": 0.8999999999999999,
+        "curr_centroid_auprc": 0.10989010989010989,
+        "curr_knn5_auroc": 0.9625,
+        "curr_knn5_auprc": 0.24285714285714285,
+        "past_centroid_auroc": 0.6680672268907563,
+        "past_knn5_auroc": 0.7815126050420168
+      },
+      "machine-2-4": {
+        "regime_continuity": 0.018089652061462402,
+        "curr_centroid_auroc": 0.5582706766917294,
+        "curr_centroid_auprc": 0.3736426677871542,
+        "curr_knn5_auroc": 0.5981203007518797,
+        "curr_knn5_auprc": 0.3408127923273378,
+        "past_centroid_auroc": 0.530015197568389,
+        "past_knn5_auroc": 0.506079027355623,
+        "curr_linprobe_oracle_auroc": 0.4473684210526315
+      },
+      "machine-3-9": {
+        "regime_continuity": 0.04482579231262207,
+        "curr_centroid_auroc": 0.6181818181818182,
+        "curr_centroid_auprc": 0.05312395631954781,
+        "curr_knn5_auroc": 0.7076923076923077,
+        "curr_knn5_auprc": 0.07642710944026733,
+        "past_centroid_auroc": 0.5464788732394366,
+        "past_knn5_auroc": 0.5746478873239437,
+        "curr_linprobe_oracle_auroc": 0.7692307692307693
+      },
+      "machine-3-6": {
+        "regime_continuity": 0.01925182342529297,
+        "curr_centroid_auroc": 0.5133603238866397,
+        "curr_centroid_auprc": 0.2569049633561854,
+        "curr_knn5_auroc": 0.6821862348178138,
+        "curr_knn5_auprc": 0.34956701664810463,
+        "past_centroid_auroc": 0.5303957568339452,
+        "past_knn5_auroc": 0.5650754793961648,
+        "curr_linprobe_oracle_auroc": 0.8834008097165992
+      },
+      "machine-3-1": {
+        "regime_continuity": 0.03903931379318237,
+        "curr_centroid_auroc": 0.698356807511737,
+        "curr_centroid_auprc": 0.24398245044941574,
+        "curr_knn5_auroc": 0.6490610328638498,
+        "curr_knn5_auprc": 0.28485986228457744,
+        "past_centroid_auroc": 0.4231678486997636,
+        "past_knn5_auroc": 0.4255319148936171,
+        "curr_linprobe_oracle_auroc": 0.562206572769953
+      }
+    },
+    "BGE_base_centered": {
+      "machine-1-5": {
+        "regime_continuity": 0.13408468291163445,
+        "curr_centroid_auroc": 0.7586206896551724,
+        "curr_centroid_auprc": 0.12473380108481334,
+        "curr_knn5_auroc": 0.7401477832512315,
+        "curr_knn5_auprc": 0.1102080170637912,
+        "past_centroid_auroc": 0.48695652173913045,
+        "past_knn5_auroc": 0.5031055900621118,
+        "curr_linprobe_oracle_auroc": 0.7610837438423645
+      },
+      "machine-2-7": {
+        "regime_continuity": 0.08895649015903473,
+        "curr_centroid_auroc": 0.512022630834512,
+        "curr_centroid_auprc": 0.19445406255793107,
+        "curr_knn5_auroc": 0.6624233851956625,
+        "curr_knn5_auprc": 0.3132050165333697,
+        "past_centroid_auroc": 0.4685714285714285,
+        "past_knn5_auroc": 0.43,
+        "curr_linprobe_oracle_auroc": 0.892032060348892
+      },
+      "machine-2-6": {
+        "regime_continuity": 0.0450880229473114,
+        "curr_centroid_auroc": 0.7579365079365079,
+        "curr_centroid_auprc": 0.12779827878215289,
+        "curr_knn5_auroc": 0.7357142857142858,
+        "curr_knn5_auprc": 0.2179640142459574,
+        "past_centroid_auroc": 0.44284572342126294,
+        "past_knn5_auroc": 0.4284572342126299,
+        "curr_linprobe_oracle_auroc": 0.7222222222222222
+      },
+      "machine-3-2": {
+        "regime_continuity": 0.12305483222007751,
+        "curr_centroid_auroc": 0.40419580419580425,
+        "curr_centroid_auprc": 0.08939137069000586,
+        "curr_knn5_auroc": 0.5594405594405595,
+        "curr_knn5_auprc": 0.15297784478221013,
+        "past_centroid_auroc": 0.44545454545454544,
+        "past_knn5_auroc": 0.5007575757575757,
+        "curr_linprobe_oracle_auroc": 0.6426573426573426
+      },
+      "machine-3-11": {
+        "regime_continuity": 0.1426614373922348,
+        "curr_centroid_auroc": 0.5379310344827586,
+        "curr_centroid_auprc": 0.10022618037885213,
+        "curr_knn5_auroc": 0.8919540229885056,
+        "curr_knn5_auprc": 0.14872014872014871,
+        "past_centroid_auroc": 0.5648148148148148,
+        "past_knn5_auroc": 0.6388888888888888
+      },
+      "machine-2-5": {
+        "regime_continuity": 0.101089246571064,
+        "curr_centroid_auroc": 0.7538265306122449,
+        "curr_centroid_auprc": 0.43587780651653985,
+        "curr_knn5_auroc": 0.594812925170068,
+        "curr_knn5_auprc": 0.2390614127713351,
+        "past_centroid_auroc": 0.4720790378006873,
+        "past_knn5_auroc": 0.4299828178694158,
+        "curr_linprobe_oracle_auroc": 0.8635204081632653
+      },
+      "machine-1-8": {
+        "regime_continuity": 0.09525726735591888,
+        "curr_centroid_auroc": 0.72,
+        "curr_centroid_auprc": 0.34536436582264884,
+        "curr_knn5_auroc": 0.7091304347826086,
+        "curr_knn5_auprc": 0.3307477944627209,
+        "past_centroid_auroc": 0.5985946420729029,
+        "past_knn5_auroc": 0.556873078612209,
+        "curr_linprobe_oracle_auroc": 0.8365217391304348
+      },
+      "machine-1-3": {
+        "regime_continuity": 0.18031860515475273,
+        "curr_centroid_auroc": 0.7394957983193278,
+        "curr_centroid_auprc": 0.27570827237826057,
+        "curr_knn5_auroc": 0.746218487394958,
+        "curr_knn5_auprc": 0.4211608515610876,
+        "past_centroid_auroc": 0.597285067873303,
+        "past_knn5_auroc": 0.6470588235294118,
+        "curr_linprobe_oracle_auroc": 0.6280112044817927
+      },
+      "machine-3-4": {
+        "regime_continuity": 0.028649980202317238,
+        "curr_centroid_auroc": 0.6058558558558559,
+        "curr_centroid_auprc": 0.16183155994598147,
+        "curr_knn5_auroc": 0.587087087087087,
+        "curr_knn5_auprc": 0.13924991565191183,
+        "past_centroid_auroc": 0.46969696969696967,
+        "past_knn5_auroc": 0.5568181818181819,
+        "curr_linprobe_oracle_auroc": 0.5908408408408408
+      },
+      "machine-2-2": {
+        "regime_continuity": 0.11661884188652039,
+        "curr_centroid_auroc": 0.5993589743589743,
+        "curr_centroid_auprc": 0.2726088587260012,
+        "curr_knn5_auroc": 0.6602564102564102,
+        "curr_knn5_auprc": 0.38464911627077436,
+        "past_centroid_auroc": 0.48259109311740894,
+        "past_knn5_auroc": 0.5785425101214575,
+        "curr_linprobe_oracle_auroc": 0.8068910256410257
+      },
+      "machine-1-4": {
+        "regime_continuity": 0.07616197504103184,
+        "curr_centroid_auroc": 0.7225467289719626,
+        "curr_centroid_auprc": 0.27316432383256695,
+        "curr_knn5_auroc": 0.7172897196261683,
+        "curr_knn5_auprc": 0.2542402465300354,
+        "past_centroid_auroc": 0.4540094339622642,
+        "past_knn5_auroc": 0.48584905660377364,
+        "curr_linprobe_oracle_auroc": 0.8160046728971962
+      },
+      "machine-3-10": {
+        "regime_continuity": 0.12340068817138672,
+        "curr_centroid_auroc": 0.6711484593837534,
+        "curr_centroid_auprc": 0.3191354327861168,
+        "curr_knn5_auroc": 0.5159663865546218,
+        "curr_knn5_auprc": 0.14057614273596364,
+        "past_centroid_auroc": 0.6244047619047619,
+        "past_knn5_auroc": 0.4732142857142857,
+        "curr_linprobe_oracle_auroc": 0.7971988795518207
+      },
+      "machine-2-9": {
+        "regime_continuity": 0.1070820540189743,
+        "curr_centroid_auroc": 0.7890688259109312,
+        "curr_centroid_auprc": 0.36092660589609493,
+        "curr_knn5_auroc": 0.5785425101214574,
+        "curr_knn5_auprc": 0.14900576140311733,
+        "past_centroid_auroc": 0.6046511627906977,
+        "past_knn5_auroc": 0.5410036719706243,
+        "curr_linprobe_oracle_auroc": 0.9105263157894737
+      },
+      "machine-1-7": {
+        "regime_continuity": 0.05374481901526451,
+        "curr_centroid_auroc": 0.48681972789115646,
+        "curr_centroid_auprc": 0.30142337940915115,
+        "curr_knn5_auroc": 0.5952380952380952,
+        "curr_knn5_auprc": 0.24734201016618407,
+        "past_centroid_auroc": 0.4497422680412372,
+        "past_knn5_auroc": 0.6116838487972509,
+        "curr_linprobe_oracle_auroc": 0.6798469387755102
+      },
+      "machine-3-7": {
+        "regime_continuity": 0.0693933479487896,
+        "curr_centroid_auroc": 0.7841945288753799,
+        "curr_centroid_auprc": 0.4017138599105812,
+        "curr_knn5_auroc": 0.6443768996960486,
+        "curr_knn5_auprc": 0.1246345816967042,
+        "past_centroid_auroc": 0.653061224489796,
+        "past_knn5_auroc": 0.5775510204081633,
+        "curr_linprobe_oracle_auroc": 0.7497467071935157
+      },
+      "machine-1-6": {
+        "regime_continuity": 0.1709541715681553,
+        "curr_centroid_auroc": 0.3971318257032543,
+        "curr_centroid_auprc": 0.38852948171813206,
+        "curr_knn5_auroc": 0.5838389409817981,
+        "curr_knn5_auprc": 0.4195750321722751,
+        "past_centroid_auroc": 0.5991053955828907,
+        "past_knn5_auroc": 0.5314509365389992,
+        "curr_linprobe_oracle_auroc": 0.8030888030888031
+      },
+      "machine-2-3": {
+        "regime_continuity": 0.13475561141967773,
+        "curr_centroid_auroc": 0.43189837685250526,
+        "curr_centroid_auprc": 0.13843472543754276,
+        "curr_knn5_auroc": 0.592801693719125,
+        "curr_knn5_auprc": 0.1285981589621784,
+        "past_centroid_auroc": 0.5042735042735043,
+        "past_knn5_auroc": 0.6474358974358975,
+        "curr_linprobe_oracle_auroc": 0.7551164431898377
+      },
+      "machine-3-8": {
+        "regime_continuity": 0.13504881411790848,
+        "curr_centroid_auroc": 0.5985401459854014,
+        "curr_centroid_auprc": 0.10084205269333849,
+        "curr_knn5_auroc": 0.694647201946472,
+        "curr_knn5_auprc": 0.13321210551904128,
+        "past_centroid_auroc": 0.6011029411764706,
+        "past_knn5_auroc": 0.5104166666666666,
+        "curr_linprobe_oracle_auroc": 0.8187347931873479
+      },
+      "machine-3-5": {
+        "regime_continuity": 0.15603294968605042,
+        "curr_centroid_auroc": 0.7045454545454546,
+        "curr_centroid_auprc": 0.22305486796209528,
+        "curr_knn5_auroc": 0.5189393939393939,
+        "curr_knn5_auprc": 0.10682877647618898,
+        "past_centroid_auroc": 0.49082568807339444,
+        "past_knn5_auroc": 0.5642201834862385,
+        "curr_linprobe_oracle_auroc": 0.6257575757575757
+      },
+      "machine-3-3": {
+        "regime_continuity": 0.06417631357908249,
+        "curr_centroid_auroc": 0.7248716067498167,
+        "curr_centroid_auprc": 0.45539805415341894,
+        "curr_knn5_auroc": 0.6056493030080705,
+        "curr_knn5_auprc": 0.2938039281169408,
+        "past_centroid_auroc": 0.5205784204671858,
+        "past_knn5_auroc": 0.514275120504264,
+        "curr_linprobe_oracle_auroc": 0.8191489361702128
+      },
+      "machine-1-1": {
+        "regime_continuity": 0.0971725583076477,
+        "curr_centroid_auroc": 0.7869090909090909,
+        "curr_centroid_auprc": 0.3479580589656396,
+        "curr_knn5_auroc": 0.530909090909091,
+        "curr_knn5_auprc": 0.15723881408362567,
+        "past_centroid_auroc": 0.6730205278592376,
+        "past_knn5_auroc": 0.5799120234604106,
+        "curr_linprobe_oracle_auroc": 0.94
+      },
+      "machine-1-2": {
+        "regime_continuity": 0.06062540039420128,
+        "curr_centroid_auroc": 0.30057330057330056,
+        "curr_centroid_auprc": 0.06613917054974872,
+        "curr_knn5_auroc": 0.4897624897624898,
+        "curr_knn5_auprc": 0.10062245690663076,
+        "past_centroid_auroc": 0.4694214876033057,
+        "past_knn5_auroc": 0.5140495867768595,
+        "curr_linprobe_oracle_auroc": 0.7829647829647829
+      },
+      "machine-2-1": {
+        "regime_continuity": 0.09627862274646759,
+        "curr_centroid_auroc": 0.5592105263157894,
+        "curr_centroid_auprc": 0.17751859158935573,
+        "curr_knn5_auroc": 0.4104251012145749,
+        "curr_knn5_auprc": 0.13269038147761625,
+        "past_centroid_auroc": 0.45886561062851294,
+        "past_knn5_auroc": 0.4936126724578436,
+        "curr_linprobe_oracle_auroc": 0.7039473684210527
+      },
+      "machine-2-8": {
+        "regime_continuity": 0.2175145000219345,
+        "curr_centroid_auroc": 0.8958333333333333,
+        "curr_centroid_auprc": 0.10512820512820513,
+        "curr_knn5_auroc": 0.9750000000000001,
+        "curr_knn5_auprc": 0.325,
+        "past_centroid_auroc": 0.7016806722689075,
+        "past_knn5_auroc": 0.7478991596638656
+      },
+      "machine-2-4": {
+        "regime_continuity": 0.06810759752988815,
+        "curr_centroid_auroc": 0.5706766917293233,
+        "curr_centroid_auprc": 0.36279793007843986,
+        "curr_knn5_auroc": 0.5345864661654136,
+        "curr_knn5_auprc": 0.2662198407534877,
+        "past_centroid_auroc": 0.4551671732522796,
+        "past_knn5_auroc": 0.4958206686930091,
+        "curr_linprobe_oracle_auroc": 0.4075187969924813
+      },
+      "machine-3-9": {
+        "regime_continuity": 0.27098842337727547,
+        "curr_centroid_auroc": 0.7468531468531469,
+        "curr_centroid_auprc": 0.08680494964874831,
+        "curr_knn5_auroc": 0.7230769230769231,
+        "curr_knn5_auprc": 0.12891067996837643,
+        "past_centroid_auroc": 0.6704225352112676,
+        "past_knn5_auroc": 0.5830985915492958,
+        "curr_linprobe_oracle_auroc": 0.7608391608391608
+      },
+      "machine-3-6": {
+        "regime_continuity": 0.07500658184289932,
+        "curr_centroid_auroc": 0.7408906882591093,
+        "curr_centroid_auprc": 0.21474640330873454,
+        "curr_knn5_auroc": 0.7275303643724695,
+        "curr_knn5_auprc": 0.31530068314729315,
+        "past_centroid_auroc": 0.65687474500204,
+        "past_knn5_auroc": 0.5507955936352509,
+        "curr_linprobe_oracle_auroc": 0.8995951417004048
+      },
+      "machine-3-1": {
+        "regime_continuity": 0.2048948109149933,
+        "curr_centroid_auroc": 0.6549295774647887,
+        "curr_centroid_auprc": 0.12290213242069237,
+        "curr_knn5_auroc": 0.5809859154929577,
+        "curr_knn5_auprc": 0.09040839428770464,
+        "past_centroid_auroc": 0.3947990543735224,
+        "past_knn5_auroc": 0.4763593380614657,
+        "curr_linprobe_oracle_auroc": 0.5469483568075117
+      }
+    },
+    "MiniLM_NLI_hidden_raw": {
+      "machine-1-5": {
+        "regime_continuity": 0.02696126699447632,
+        "curr_centroid_auroc": 0.875615763546798,
+        "curr_centroid_auprc": 0.2683450861734272,
+        "curr_knn5_auroc": 0.9137931034482758,
+        "curr_knn5_auprc": 0.3049117082730528,
+        "past_centroid_auroc": 0.6447204968944099,
+        "past_knn5_auroc": 0.5888198757763975,
+        "curr_linprobe_oracle_auroc": 0.8078817733990147
+      },
+      "machine-2-7": {
+        "regime_continuity": 0.022423505783081055,
+        "curr_centroid_auroc": 0.3823668081093824,
+        "curr_centroid_auprc": 0.13857500037413858,
+        "curr_knn5_auroc": 0.5530410183875529,
+        "curr_knn5_auprc": 0.21883301067188166,
+        "past_centroid_auroc": 0.6319047619047619,
+        "past_knn5_auroc": 0.5528571428571428,
+        "curr_linprobe_oracle_auroc": 0.5851013672795851
+      },
+      "machine-2-6": {
+        "regime_continuity": 0.017848610877990723,
+        "curr_centroid_auroc": 0.5746031746031746,
+        "curr_centroid_auprc": 0.09763587811040851,
+        "curr_knn5_auroc": 0.7357142857142857,
+        "curr_knn5_auprc": 0.15749099561867538,
+        "past_centroid_auroc": 0.507593924860112,
+        "past_knn5_auroc": 0.4372501998401279,
+        "curr_linprobe_oracle_auroc": 0.7865079365079365
+      },
+      "machine-3-2": {
+        "regime_continuity": -0.005035042762756348,
+        "curr_centroid_auroc": 0.762937062937063,
+        "curr_centroid_auprc": 0.3267852852794436,
+        "curr_knn5_auroc": 0.6503496503496504,
+        "curr_knn5_auprc": 0.18584111318415508,
+        "past_centroid_auroc": 0.48560606060606065,
+        "past_knn5_auroc": 0.4265151515151515,
+        "curr_linprobe_oracle_auroc": 0.6580419580419581
+      },
+      "machine-3-11": {
+        "regime_continuity": 0.012464404106140137,
+        "curr_centroid_auroc": 0.6413793103448275,
+        "curr_centroid_auprc": 0.10782703886152162,
+        "curr_knn5_auroc": 0.6597701149425287,
+        "curr_knn5_auprc": 0.07787561915244909,
+        "past_centroid_auroc": 0.4699074074074074,
+        "past_knn5_auroc": 0.6921296296296297
+      },
+      "machine-2-5": {
+        "regime_continuity": 0.00048351287841796875,
+        "curr_centroid_auroc": 0.4791666666666667,
+        "curr_centroid_auprc": 0.18494092055037348,
+        "curr_knn5_auroc": 0.5727040816326531,
+        "curr_knn5_auprc": 0.2313718679943188,
+        "past_centroid_auroc": 0.5193298969072165,
+        "past_knn5_auroc": 0.4162371134020619,
+        "curr_linprobe_oracle_auroc": 0.7414965986394558
+      },
+      "machine-1-8": {
+        "regime_continuity": 0.03408324718475342,
+        "curr_centroid_auroc": 0.5256521739130434,
+        "curr_centroid_auprc": 0.24170332681502674,
+        "curr_knn5_auroc": 0.7913043478260869,
+        "curr_knn5_auprc": 0.47514208299580796,
+        "past_centroid_auroc": 0.5678524374176549,
+        "past_knn5_auroc": 0.7184892402283707,
+        "curr_linprobe_oracle_auroc": 0.7704347826086957
+      },
+      "machine-1-3": {
+        "regime_continuity": 0.0326119065284729,
+        "curr_centroid_auroc": 0.5977591036414566,
+        "curr_centroid_auprc": 0.18404633021259068,
+        "curr_knn5_auroc": 0.6117647058823529,
+        "curr_knn5_auprc": 0.22379731716809262,
+        "past_centroid_auroc": 0.6346153846153846,
+        "past_knn5_auroc": 0.6453619909502263,
+        "curr_linprobe_oracle_auroc": 0.5546218487394958
+      },
+      "machine-3-4": {
+        "regime_continuity": 0.01468968391418457,
+        "curr_centroid_auroc": 0.5615615615615616,
+        "curr_centroid_auprc": 0.124734138910047,
+        "curr_knn5_auroc": 0.6118618618618619,
+        "curr_knn5_auprc": 0.17016072055536996,
+        "past_centroid_auroc": 0.5727272727272728,
+        "past_knn5_auroc": 0.543939393939394,
+        "curr_linprobe_oracle_auroc": 0.728978978978979
+      },
+      "machine-2-2": {
+        "regime_continuity": 0.000983119010925293,
+        "curr_centroid_auroc": 0.5240384615384616,
+        "curr_centroid_auprc": 0.2773142397795496,
+        "curr_knn5_auroc": 0.6686698717948718,
+        "curr_knn5_auprc": 0.31206133426546867,
+        "past_centroid_auroc": 0.5234817813765182,
+        "past_knn5_auroc": 0.539676113360324,
+        "curr_linprobe_oracle_auroc": 0.7371794871794871
+      },
+      "machine-1-4": {
+        "regime_continuity": 0.0349421501159668,
+        "curr_centroid_auroc": 0.5876168224299065,
+        "curr_centroid_auprc": 0.16403960868900164,
+        "curr_knn5_auroc": 0.6121495327102804,
+        "curr_knn5_auprc": 0.1699032366123686,
+        "past_centroid_auroc": 0.4675707547169812,
+        "past_knn5_auroc": 0.43985849056603776,
+        "curr_linprobe_oracle_auroc": 0.7406542056074767
+      },
+      "machine-3-10": {
+        "regime_continuity": 0.034293532371520996,
+        "curr_centroid_auroc": 0.3434173669467787,
+        "curr_centroid_auprc": 0.10584366478743938,
+        "curr_knn5_auroc": 0.41120448179271707,
+        "curr_knn5_auprc": 0.1158341923850128,
+        "past_centroid_auroc": 0.5386904761904762,
+        "past_knn5_auroc": 0.5428571428571428,
+        "curr_linprobe_oracle_auroc": 0.7019607843137254
+      },
+      "machine-2-9": {
+        "regime_continuity": 0.028981804847717285,
+        "curr_centroid_auroc": 0.3376518218623481,
+        "curr_centroid_auprc": 0.09470247628647196,
+        "curr_knn5_auroc": 0.6510121457489878,
+        "curr_knn5_auprc": 0.20272799325705715,
+        "past_centroid_auroc": 0.5112199102407181,
+        "past_knn5_auroc": 0.5467156262749898,
+        "curr_linprobe_oracle_auroc": 0.7299595141700405
+      },
+      "machine-1-7": {
+        "regime_continuity": 0.021474003791809082,
+        "curr_centroid_auroc": 0.41454081632653067,
+        "curr_centroid_auprc": 0.1781833628640192,
+        "curr_knn5_auroc": 0.5960884353741497,
+        "curr_knn5_auprc": 0.2576535581513266,
+        "past_centroid_auroc": 0.44072164948453607,
+        "past_knn5_auroc": 0.5231958762886598,
+        "curr_linprobe_oracle_auroc": 0.6653911564625851
+      },
+      "machine-3-7": {
+        "regime_continuity": 0.003679215908050537,
+        "curr_centroid_auroc": 0.6393110435663627,
+        "curr_centroid_auprc": 0.16185839257205112,
+        "curr_knn5_auroc": 0.7527862208713273,
+        "curr_knn5_auprc": 0.2408354693463652,
+        "past_centroid_auroc": 0.5581632653061224,
+        "past_knn5_auroc": 0.6244897959183673,
+        "curr_linprobe_oracle_auroc": 0.7264437689969605
+      },
+      "machine-1-6": {
+        "regime_continuity": 0.05188453197479248,
+        "curr_centroid_auroc": 0.4178157749586321,
+        "curr_centroid_auprc": 0.38134207629209405,
+        "curr_knn5_auroc": 0.4484280198565913,
+        "curr_knn5_auprc": 0.40227391957457054,
+        "past_centroid_auroc": 0.552138663684652,
+        "past_knn5_auroc": 0.49370981269220016,
+        "curr_linprobe_oracle_auroc": 0.7597904026475455
+      },
+      "machine-2-3": {
+        "regime_continuity": 0.035589635372161865,
+        "curr_centroid_auroc": 0.42978122794636553,
+        "curr_centroid_auprc": 0.13482401524674212,
+        "curr_knn5_auroc": 0.5850388143966124,
+        "curr_knn5_auprc": 0.17357033480477524,
+        "past_centroid_auroc": 0.4309116809116809,
+        "past_knn5_auroc": 0.5099715099715101,
+        "curr_linprobe_oracle_auroc": 0.7381792519407198
+      },
+      "machine-3-8": {
+        "regime_continuity": 0.015732228755950928,
+        "curr_centroid_auroc": 0.5693430656934306,
+        "curr_centroid_auprc": 0.10527324410235907,
+        "curr_knn5_auroc": 0.6830900243309002,
+        "curr_knn5_auprc": 0.12633160794855947,
+        "past_centroid_auroc": 0.5024509803921569,
+        "past_knn5_auroc": 0.5287990196078431,
+        "curr_linprobe_oracle_auroc": 0.6465936739659368
+      },
+      "machine-3-5": {
+        "regime_continuity": 0.030316293239593506,
+        "curr_centroid_auroc": 0.4583333333333333,
+        "curr_centroid_auprc": 0.09866109007369253,
+        "curr_knn5_auroc": 0.4712121212121212,
+        "curr_knn5_auprc": 0.10804234885038125,
+        "past_centroid_auroc": 0.47324159021406725,
+        "past_knn5_auroc": 0.4311926605504587,
+        "curr_linprobe_oracle_auroc": 0.6318181818181818
+      },
+      "machine-3-3": {
+        "regime_continuity": 0.015066564083099365,
+        "curr_centroid_auroc": 0.33822450476889215,
+        "curr_centroid_auprc": 0.1795139530036001,
+        "curr_knn5_auroc": 0.6192223037417461,
+        "curr_knn5_auprc": 0.2954783388222738,
+        "past_centroid_auroc": 0.5824990730441231,
+        "past_knn5_auroc": 0.4868372265480163,
+        "curr_linprobe_oracle_auroc": 0.7406456346294937
+      },
+      "machine-1-1": {
+        "regime_continuity": 0.018599092960357666,
+        "curr_centroid_auroc": 0.356,
+        "curr_centroid_auprc": 0.11685860762438356,
+        "curr_knn5_auroc": 0.4978181818181818,
+        "curr_knn5_auprc": 0.1454440559299287,
+        "past_centroid_auroc": 0.3621700879765396,
+        "past_knn5_auroc": 0.5370234604105572,
+        "curr_linprobe_oracle_auroc": 0.5065454545454546
+      },
+      "machine-1-2": {
+        "regime_continuity": 0.013097286224365234,
+        "curr_centroid_auroc": 0.6699426699426699,
+        "curr_centroid_auprc": 0.15312094469434978,
+        "curr_knn5_auroc": 0.6298116298116299,
+        "curr_knn5_auprc": 0.14275269107481828,
+        "past_centroid_auroc": 0.5223140495867769,
+        "past_knn5_auroc": 0.46611570247933887,
+        "curr_linprobe_oracle_auroc": 0.3775593775593776
+      },
+      "machine-2-1": {
+        "regime_continuity": 0.03135025501251221,
+        "curr_centroid_auroc": 0.3481781376518218,
+        "curr_centroid_auprc": 0.14024414506389005,
+        "curr_knn5_auroc": 0.4559716599190283,
+        "curr_knn5_auprc": 0.14579137956084984,
+        "past_centroid_auroc": 0.3750638732754215,
+        "past_knn5_auroc": 0.34031681144609094,
+        "curr_linprobe_oracle_auroc": 0.5981781376518218
+      },
+      "machine-2-8": {
+        "regime_continuity": 0.052404582500457764,
+        "curr_centroid_auroc": 0.8333333333333333,
+        "curr_centroid_auprc": 0.06904761904761905,
+        "curr_knn5_auroc": 0.9291666666666667,
+        "curr_knn5_auprc": 0.14646464646464646,
+        "past_centroid_auroc": 0.6974789915966386,
+        "past_knn5_auroc": 0.6218487394957983
+      },
+      "machine-2-4": {
+        "regime_continuity": 0.009216248989105225,
+        "curr_centroid_auroc": 0.5428571428571429,
+        "curr_centroid_auprc": 0.2708816143355177,
+        "curr_knn5_auroc": 0.5684210526315789,
+        "curr_knn5_auprc": 0.28642859978684976,
+        "past_centroid_auroc": 0.6075227963525835,
+        "past_knn5_auroc": 0.4998100303951368,
+        "curr_linprobe_oracle_auroc": 0.574812030075188
+      },
+      "machine-3-9": {
+        "regime_continuity": 0.045279622077941895,
+        "curr_centroid_auroc": 0.8601398601398601,
+        "curr_centroid_auprc": 0.14376670077889592,
+        "curr_knn5_auroc": 0.711888111888112,
+        "curr_knn5_auprc": 0.0975645813881108,
+        "past_centroid_auroc": 0.4873239436619718,
+        "past_knn5_auroc": 0.39577464788732397,
+        "curr_linprobe_oracle_auroc": 0.7384615384615385
+      },
+      "machine-3-6": {
+        "regime_continuity": 0.005166828632354736,
+        "curr_centroid_auroc": 0.5323886639676113,
+        "curr_centroid_auprc": 0.2175460698535096,
+        "curr_knn5_auroc": 0.6919028340080972,
+        "curr_knn5_auprc": 0.2702245550318024,
+        "past_centroid_auroc": 0.5136678906568747,
+        "past_knn5_auroc": 0.5210118319053447,
+        "curr_linprobe_oracle_auroc": 0.782995951417004
+      },
+      "machine-3-1": {
+        "regime_continuity": 0.07224291563034058,
+        "curr_centroid_auroc": 0.426056338028169,
+        "curr_centroid_auprc": 0.04351408898159814,
+        "curr_knn5_auroc": 0.5363849765258215,
+        "curr_knn5_auprc": 0.05494783353808043,
+        "past_centroid_auroc": 0.58274231678487,
+        "past_knn5_auroc": 0.3817966903073286,
+        "curr_linprobe_oracle_auroc": 0.2112676056338028
+      }
+    },
+    "MiniLM_NLI_hidden_centered": {
+      "machine-1-5": {
+        "regime_continuity": 0.1876649148762226,
+        "curr_centroid_auroc": 0.8596059113300493,
+        "curr_centroid_auprc": 0.43305444555444556,
+        "curr_knn5_auroc": 0.5135467980295567,
+        "curr_knn5_auprc": 0.0663882780453894,
+        "past_centroid_auroc": 0.5950310559006211,
+        "past_knn5_auroc": 0.45962732919254656,
+        "curr_linprobe_oracle_auroc": 0.8214285714285714
+      },
+      "machine-2-7": {
+        "regime_continuity": 0.08143262565135956,
+        "curr_centroid_auroc": 0.545968882602546,
+        "curr_centroid_auprc": 0.20481412258771592,
+        "curr_knn5_auroc": 0.7043847241867044,
+        "curr_knn5_auprc": 0.2725975536861927,
+        "past_centroid_auroc": 0.579047619047619,
+        "past_knn5_auroc": 0.3476190476190476,
+        "curr_linprobe_oracle_auroc": 0.6412069778406413
+      },
+      "machine-2-6": {
+        "regime_continuity": 0.10658589750528336,
+        "curr_centroid_auroc": 0.8015873015873016,
+        "curr_centroid_auprc": 0.20120712582322875,
+        "curr_knn5_auroc": 0.665079365079365,
+        "curr_knn5_auprc": 0.1829125204676666,
+        "past_centroid_auroc": 0.5259792166266986,
+        "past_knn5_auroc": 0.43884892086330934,
+        "curr_linprobe_oracle_auroc": 0.7746031746031745
+      },
+      "machine-3-2": {
+        "regime_continuity": -0.0035692155361175537,
+        "curr_centroid_auroc": 0.6244755244755245,
+        "curr_centroid_auprc": 0.14250983427257524,
+        "curr_knn5_auroc": 0.2951048951048951,
+        "curr_knn5_auprc": 0.08185442210734634,
+        "past_centroid_auroc": 0.4878787878787879,
+        "past_knn5_auroc": 0.43939393939393945,
+        "curr_linprobe_oracle_auroc": 0.7195804195804196
+      },
+      "machine-3-11": {
+        "regime_continuity": 0.17436107248067856,
+        "curr_centroid_auroc": 0.49885057471264366,
+        "curr_centroid_auprc": 0.026012461059190032,
+        "curr_knn5_auroc": 0.41379310344827586,
+        "curr_knn5_auprc": 0.023743015743015745,
+        "past_centroid_auroc": 0.7407407407407407,
+        "past_knn5_auroc": 0.6851851851851851
+      },
+      "machine-2-5": {
+        "regime_continuity": 0.03384680300951004,
+        "curr_centroid_auroc": 0.5501700680272109,
+        "curr_centroid_auprc": 0.21737005016452235,
+        "curr_knn5_auroc": 0.5612244897959183,
+        "curr_knn5_auprc": 0.20831267410300988,
+        "past_centroid_auroc": 0.42525773195876293,
+        "past_knn5_auroc": 0.4518900343642612,
+        "curr_linprobe_oracle_auroc": 0.7776360544217686
+      },
+      "machine-1-8": {
+        "regime_continuity": 0.16539084166288376,
+        "curr_centroid_auroc": 0.6334782608695653,
+        "curr_centroid_auprc": 0.3329121860598906,
+        "curr_knn5_auroc": 0.6856521739130435,
+        "curr_knn5_auprc": 0.31276407141980694,
+        "past_centroid_auroc": 0.6609574000878349,
+        "past_knn5_auroc": 0.5814668423364076,
+        "curr_linprobe_oracle_auroc": 0.7630434782608695
+      },
+      "machine-1-3": {
+        "regime_continuity": 0.17193296179175377,
+        "curr_centroid_auroc": 0.6089635854341736,
+        "curr_centroid_auprc": 0.23733287217773943,
+        "curr_knn5_auroc": 0.5865546218487395,
+        "curr_knn5_auprc": 0.15764482982320666,
+        "past_centroid_auroc": 0.6057692307692307,
+        "past_knn5_auroc": 0.5101809954751131,
+        "curr_linprobe_oracle_auroc": 0.6403361344537815
+      },
+      "machine-3-4": {
+        "regime_continuity": 0.11417215690016747,
+        "curr_centroid_auroc": 0.4872372372372372,
+        "curr_centroid_auprc": 0.12955361101114138,
+        "curr_knn5_auroc": 0.4887387387387387,
+        "curr_knn5_auprc": 0.09411879497994521,
+        "past_centroid_auroc": 0.4462121212121212,
+        "past_knn5_auroc": 0.425,
+        "curr_linprobe_oracle_auroc": 0.6936936936936937
+      },
+      "machine-2-2": {
+        "regime_continuity": 0.05319652706384659,
+        "curr_centroid_auroc": 0.6546474358974359,
+        "curr_centroid_auprc": 0.37015437511548865,
+        "curr_knn5_auroc": 0.5340544871794872,
+        "curr_knn5_auprc": 0.25291423988919665,
+        "past_centroid_auroc": 0.5364372469635628,
+        "past_knn5_auroc": 0.48097165991902835,
+        "curr_linprobe_oracle_auroc": 0.8024839743589745
+      },
+      "machine-1-4": {
+        "regime_continuity": 0.15309661999344826,
+        "curr_centroid_auroc": 0.6302570093457944,
+        "curr_centroid_auprc": 0.1758518381052584,
+        "curr_knn5_auroc": 0.4883177570093458,
+        "curr_knn5_auprc": 0.12449462286287098,
+        "past_centroid_auroc": 0.47582547169811323,
+        "past_knn5_auroc": 0.49056603773584906,
+        "curr_linprobe_oracle_auroc": 0.7424065420560749
+      },
+      "machine-3-10": {
+        "regime_continuity": 0.09865783154964447,
+        "curr_centroid_auroc": 0.29635854341736695,
+        "curr_centroid_auprc": 0.1005363594189115,
+        "curr_knn5_auroc": 0.5775910364145658,
+        "curr_knn5_auprc": 0.18127594567922056,
+        "past_centroid_auroc": 0.493452380952381,
+        "past_knn5_auroc": 0.48273809523809524,
+        "curr_linprobe_oracle_auroc": 0.730532212885154
+      },
+      "machine-2-9": {
+        "regime_continuity": 0.09232418239116669,
+        "curr_centroid_auroc": 0.4668016194331983,
+        "curr_centroid_auprc": 0.14636331128022237,
+        "curr_knn5_auroc": 0.7336032388663968,
+        "curr_knn5_auprc": 0.3001863822300475,
+        "past_centroid_auroc": 0.5626274989800082,
+        "past_knn5_auroc": 0.5299877600979193,
+        "curr_linprobe_oracle_auroc": 0.7979757085020243
+      },
+      "machine-1-7": {
+        "regime_continuity": 0.11055309325456619,
+        "curr_centroid_auroc": 0.40476190476190477,
+        "curr_centroid_auprc": 0.18366205574754146,
+        "curr_knn5_auroc": 0.6475340136054422,
+        "curr_knn5_auprc": 0.29290558737162503,
+        "past_centroid_auroc": 0.3913230240549828,
+        "past_knn5_auroc": 0.5700171821305842,
+        "curr_linprobe_oracle_auroc": 0.6547619047619048
+      },
+      "machine-3-7": {
+        "regime_continuity": 0.0006782189011573792,
+        "curr_centroid_auroc": 0.7021276595744681,
+        "curr_centroid_auprc": 0.15297294211124535,
+        "curr_knn5_auroc": 0.553191489361702,
+        "curr_knn5_auprc": 0.06216381702772636,
+        "past_centroid_auroc": 0.7071428571428572,
+        "past_knn5_auroc": 0.5377551020408163,
+        "curr_linprobe_oracle_auroc": 0.6362715298885512
+      },
+      "machine-1-6": {
+        "regime_continuity": 0.18681838363409042,
+        "curr_centroid_auroc": 0.46056260341974625,
+        "curr_centroid_auprc": 0.4459596502653975,
+        "curr_knn5_auroc": 0.5990071704357418,
+        "curr_knn5_auprc": 0.47735418595101575,
+        "past_centroid_auroc": 0.5113223371540396,
+        "past_knn5_auroc": 0.4461839530332681,
+        "curr_linprobe_oracle_auroc": 0.7586872586872586
+      },
+      "machine-2-3": {
+        "regime_continuity": 0.2129046469926834,
+        "curr_centroid_auroc": 0.6351446718419195,
+        "curr_centroid_auprc": 0.2292619417867787,
+        "curr_knn5_auroc": 0.6266760762173607,
+        "curr_knn5_auprc": 0.1783212587197117,
+        "past_centroid_auroc": 0.4985754985754986,
+        "past_knn5_auroc": 0.5356125356125356,
+        "curr_linprobe_oracle_auroc": 0.7374735356386732
+      },
+      "machine-3-8": {
+        "regime_continuity": 0.13262555748224258,
+        "curr_centroid_auroc": 0.6934306569343066,
+        "curr_centroid_auprc": 0.1431735512588063,
+        "curr_knn5_auroc": 0.5395377128953771,
+        "curr_knn5_auprc": 0.13164877831166258,
+        "past_centroid_auroc": 0.5931372549019608,
+        "past_knn5_auroc": 0.5294117647058824,
+        "curr_linprobe_oracle_auroc": 0.5857664233576643
+      },
+      "machine-3-5": {
+        "regime_continuity": 0.16444800794124603,
+        "curr_centroid_auroc": 0.3628787878787879,
+        "curr_centroid_auprc": 0.08052321047664465,
+        "curr_knn5_auroc": 0.5606060606060606,
+        "curr_knn5_auprc": 0.15197874864115102,
+        "past_centroid_auroc": 0.3929663608562691,
+        "past_knn5_auroc": 0.518348623853211,
+        "curr_linprobe_oracle_auroc": 0.6007575757575758
+      },
+      "machine-3-3": {
+        "regime_continuity": 0.09581100940704346,
+        "curr_centroid_auroc": 0.5964783565663977,
+        "curr_centroid_auprc": 0.28110292502472667,
+        "curr_knn5_auroc": 0.7230374174614821,
+        "curr_knn5_auprc": 0.43700470087982146,
+        "past_centroid_auroc": 0.5350389321468298,
+        "past_knn5_auroc": 0.41416388579903596,
+        "curr_linprobe_oracle_auroc": 0.8250183418928834
+      },
+      "machine-1-1": {
+        "regime_continuity": 0.07557214051485062,
+        "curr_centroid_auroc": 0.3850909090909091,
+        "curr_centroid_auprc": 0.12391971530646975,
+        "curr_knn5_auroc": 0.6898181818181818,
+        "curr_knn5_auprc": 0.2726785678917178,
+        "past_centroid_auroc": 0.436217008797654,
+        "past_knn5_auroc": 0.69024926686217,
+        "curr_linprobe_oracle_auroc": 0.6770909090909092
+      },
+      "machine-1-2": {
+        "regime_continuity": 0.10588648542761803,
+        "curr_centroid_auroc": 0.5167895167895168,
+        "curr_centroid_auprc": 0.13701614044371768,
+        "curr_knn5_auroc": 0.3726453726453727,
+        "curr_knn5_auprc": 0.07324651102722092,
+        "past_centroid_auroc": 0.5132231404958677,
+        "past_knn5_auroc": 0.3628099173553719,
+        "curr_linprobe_oracle_auroc": 0.4643734643734644
+      },
+      "machine-2-1": {
+        "regime_continuity": 0.12521465122699738,
+        "curr_centroid_auroc": 0.4913967611336032,
+        "curr_centroid_auprc": 0.16866069517795435,
+        "curr_knn5_auroc": 0.6482793522267206,
+        "curr_knn5_auprc": 0.2733995767607871,
+        "past_centroid_auroc": 0.39294839039345936,
+        "past_knn5_auroc": 0.5421563617782319,
+        "curr_linprobe_oracle_auroc": 0.6594129554655871
+      },
+      "machine-2-8": {
+        "regime_continuity": 0.3002345785498619,
+        "curr_centroid_auroc": 0.9249999999999999,
+        "curr_centroid_auprc": 0.1625,
+        "curr_knn5_auroc": 0.6375,
+        "curr_knn5_auprc": 0.03269537480063796,
+        "past_centroid_auroc": 0.6386554621848739,
+        "past_knn5_auroc": 0.4159663865546218
+      },
+      "machine-2-4": {
+        "regime_continuity": 0.047455910593271255,
+        "curr_centroid_auroc": 0.5511278195488721,
+        "curr_centroid_auprc": 0.27694740555428826,
+        "curr_knn5_auroc": 0.4812030075187971,
+        "curr_knn5_auprc": 0.21209483779546562,
+        "past_centroid_auroc": 0.5011398176291793,
+        "past_knn5_auroc": 0.3928571428571428,
+        "curr_linprobe_oracle_auroc": 0.5172932330827067
+      },
+      "machine-3-9": {
+        "regime_continuity": 0.3027641922235489,
+        "curr_centroid_auroc": 0.8363636363636364,
+        "curr_centroid_auprc": 0.21483660130718954,
+        "curr_knn5_auroc": 0.3258741258741259,
+        "curr_knn5_auprc": 0.028743746991158992,
+        "past_centroid_auroc": 0.5197183098591549,
+        "past_knn5_auroc": 0.5408450704225352,
+        "curr_linprobe_oracle_auroc": 0.7314685314685315
+      },
+      "machine-3-6": {
+        "regime_continuity": -0.020105200819671154,
+        "curr_centroid_auroc": 0.7214574898785425,
+        "curr_centroid_auprc": 0.2938928574696088,
+        "curr_knn5_auroc": 0.6477732793522267,
+        "curr_knn5_auprc": 0.18822139358610898,
+        "past_centroid_auroc": 0.569563443492452,
+        "past_knn5_auroc": 0.47613219094247244,
+        "curr_linprobe_oracle_auroc": 0.7927125506072874
+      },
+      "machine-3-1": {
+        "regime_continuity": 0.4308273307979107,
+        "curr_centroid_auroc": 0.3814553990610329,
+        "curr_centroid_auprc": 0.05536074350816413,
+        "curr_knn5_auroc": 0.6044600938967136,
+        "curr_knn5_auprc": 0.13252829042302725,
+        "past_centroid_auroc": 0.4881796690307329,
+        "past_knn5_auroc": 0.3912529550827423,
+        "curr_linprobe_oracle_auroc": 0.39436619718309857
+      }
+    },
+    "MiniLM_NLI_struct8_raw": {
+      "machine-1-1": {
+        "regime_continuity": 0.18627312779426575,
+        "curr_centroid_auroc": 0.47890909090909095,
+        "curr_centroid_auprc": 0.13793585950207338,
+        "curr_knn5_auroc": 0.4610909090909091,
+        "curr_knn5_auprc": 0.13870339935069362,
+        "past_centroid_auroc": 0.532258064516129,
+        "past_knn5_auroc": 0.533357771260997,
+        "curr_linprobe_oracle_auroc": 0.7978181818181819
+      },
+      "machine-1-2": {
+        "regime_continuity": 0.045692771673202515,
+        "curr_centroid_auroc": 0.5397215397215397,
+        "curr_centroid_auprc": 0.1060470677846306,
+        "curr_knn5_auroc": 0.5413595413595413,
+        "curr_knn5_auprc": 0.13316381350871534,
+        "past_centroid_auroc": 0.540495867768595,
+        "past_knn5_auroc": 0.5942148760330579,
+        "curr_linprobe_oracle_auroc": 0.32923832923832924
+      },
+      "machine-2-1": {
+        "regime_continuity": 0.0586891770362854,
+        "curr_centroid_auroc": 0.3446356275303643,
+        "curr_centroid_auprc": 0.12673841676746295,
+        "curr_knn5_auroc": 0.4331983805668016,
+        "curr_knn5_auprc": 0.13675098135732122,
+        "past_centroid_auroc": 0.4670413898824731,
+        "past_knn5_auroc": 0.4338272866632601,
+        "curr_linprobe_oracle_auroc": 0.5126518218623481
+      },
+      "machine-1-6": {
+        "regime_continuity": 0.1787804365158081,
+        "curr_centroid_auroc": 0.4961389961389962,
+        "curr_centroid_auprc": 0.4360754271240237,
+        "curr_knn5_auroc": 0.5306122448979592,
+        "curr_knn5_auprc": 0.4162431315646059,
+        "past_centroid_auroc": 0.5018171652222533,
+        "past_knn5_auroc": 0.44478613363153485,
+        "curr_linprobe_oracle_auroc": 0.7140099282956426
+      },
+      "machine-2-8": {
+        "regime_continuity": 0.1834421455860138,
+        "curr_centroid_auroc": 0.9416666666666667,
+        "curr_centroid_auprc": 0.17142857142857143,
+        "curr_knn5_auroc": 0.8875000000000001,
+        "curr_knn5_auprc": 0.09808612440191387,
+        "past_centroid_auroc": 0.7647058823529412,
+        "past_knn5_auroc": 0.5
+      },
+      "machine-3-6": {
+        "regime_continuity": -0.025386229157447815,
+        "curr_centroid_auroc": 0.4813765182186235,
+        "curr_centroid_auprc": 0.18392525229037826,
+        "curr_knn5_auroc": 0.6931174089068824,
+        "curr_knn5_auprc": 0.24086122290872064,
+        "past_centroid_auroc": 0.5059159526723785,
+        "past_knn5_auroc": 0.4920440636474908,
+        "curr_linprobe_oracle_auroc": 0.6870445344129554
+      }
+    },
+    "MiniLM_NLI_struct8_centered": {
+      "machine-1-1": {
+        "regime_continuity": 0.22703314572572708,
+        "curr_centroid_auroc": 0.33818181818181814,
+        "curr_centroid_auprc": 0.1105763062309964,
+        "curr_knn5_auroc": 0.45199999999999996,
+        "curr_knn5_auprc": 0.13301434230405126,
+        "past_centroid_auroc": 0.34494134897360706,
+        "past_knn5_auroc": 0.5051319648093842,
+        "curr_linprobe_oracle_auroc": 0.7941818181818182
+      },
+      "machine-1-2": {
+        "regime_continuity": 0.052246540784835815,
+        "curr_centroid_auroc": 0.5036855036855037,
+        "curr_centroid_auprc": 0.10273651148142923,
+        "curr_knn5_auroc": 0.5692055692055692,
+        "curr_knn5_auprc": 0.2394924464613806,
+        "past_centroid_auroc": 0.5553719008264464,
+        "past_knn5_auroc": 0.6247933884297521,
+        "curr_linprobe_oracle_auroc": 0.33169533169533166
+      },
+      "machine-2-1": {
+        "regime_continuity": 0.03244474530220032,
+        "curr_centroid_auroc": 0.375,
+        "curr_centroid_auprc": 0.1249563509575294,
+        "curr_knn5_auroc": 0.5161943319838056,
+        "curr_knn5_auprc": 0.24075811616554038,
+        "past_centroid_auroc": 0.44864588656106286,
+        "past_knn5_auroc": 0.4414920797138477,
+        "curr_linprobe_oracle_auroc": 0.4969635627530364
+      },
+      "machine-1-6": {
+        "regime_continuity": 0.23389257537201047,
+        "curr_centroid_auroc": 0.5755653612796471,
+        "curr_centroid_auprc": 0.49304083030144286,
+        "curr_knn5_auroc": 0.5217870932156646,
+        "curr_knn5_auprc": 0.4267877916081088,
+        "past_centroid_auroc": 0.5389991613083589,
+        "past_knn5_auroc": 0.44618395303326813,
+        "curr_linprobe_oracle_auroc": 0.7159404302261445
+      },
+      "machine-2-8": {
+        "regime_continuity": 0.1831921935081482,
+        "curr_centroid_auroc": 0.8333333333333333,
+        "curr_centroid_auprc": 0.06847826086956521,
+        "curr_knn5_auroc": 0.6791666666666667,
+        "curr_knn5_auprc": 0.03650793650793651,
+        "past_centroid_auroc": 0.6050420168067228,
+        "past_knn5_auroc": 0.3949579831932773
+      },
+      "machine-3-6": {
+        "regime_continuity": -0.022139690816402435,
+        "curr_centroid_auroc": 0.3736842105263158,
+        "curr_centroid_auprc": 0.09981535680705426,
+        "curr_knn5_auroc": 0.6748987854251012,
+        "curr_knn5_auprc": 0.2175689909079278,
+        "past_centroid_auroc": 0.412484700122399,
+        "past_knn5_auroc": 0.5006119951040392,
+        "curr_linprobe_oracle_auroc": 0.7052631578947368
+      }
+    }
+  }
+}
