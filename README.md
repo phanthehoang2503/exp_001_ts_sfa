@@ -29,13 +29,13 @@ Toàn bộ thí nghiệm `EXP-001` (`TS-SFA`) và backbone thứ 5 `CrossAD` (`E
 
 ```text
 exp_001_ts_sfa/
-├── config.yaml                  # Config chính (SMD, ConvTSAE, STREAM-VAE, K=64 bank)
+├── config.yaml                  # Config chính (SMD, ConvTSAE, STREAM-VAE, CrossAD, K=64 bank)
 ├── requirements.txt             # Dependencies chung cho runner & export_excel.py
-├── run.py                       # CLI: --backbone conv|streamvae (smoke / 0a / 0b / 1)
+├── run.py                       # CLI: --backbone conv|streamvae|crossad (smoke / 0a / 0b / 1)
 ├── run_multidataset.py          # CLI: PSM, MSL, SMAP × (STREAM-VAE, ConvTSAE, MSCAD)
 ├── build_semantic_bank.py       # Offline K=64 cluster digest -> LLM -> CLIP E_bank
 ├── raw_caption_bank.py          # Align raw VLM captions (.jsonl) per SMD machine -> CLIP
-├── export_excel.py              # Xuất bảng tổng hợp exp_001_ts_sfa_results.xlsx (đọc live crossad/results/)
+├── export_excel.py              # Xuất bảng tổng hợp exp_001_ts_sfa_results.xlsx (đọc live results/crossad_smd/)
 ├── src/
 │   ├── sfa/                     # Mirror 1–1 tools/Modified-SFA-main/
 │   │   ├── modified_sfa.py      # ModifiedSFA (3D/4D, L2-norm, zero-init, sfa_mode)
@@ -43,27 +43,20 @@ exp_001_ts_sfa/
 │   │   ├── clip_text_encoder.py # Frozen CLIPTextEncoder (+ L2-norm & --mock-clip)
 │   │   ├── ts_captioner.py      # TimeSeriesCaptioner (gemini / openai_compat / template)
 │   │   └── text_guidance.py     # TextGuidance + SemanticBankGuidance
-│   ├── backbones/               # 4 backbones của EXP-001
+│   ├── backbones/               # Self-contained backbones của EXP-001
 │   │   ├── conv_ae.py           # ConvTSAE (Recon & Forecasting H=16) + DLinearForecaster
 │   │   ├── streamvae_sfa.py     # STREAM-VAE + ModifiedSFA (es_mode=val_nll, --sfa-gate-moe)
+│   │   ├── crossad_sfa.py       # CrossAD (win_size=192) + zero-init ModifiedSFA
 │   │   └── mscad_sfa.py         # MSCAD (d_model=256) + zero-init ModifiedSFA
 │   └── utils/
 │       ├── data_smd.py          # Train-only z-score, X_past windowing, PCA-24, numeric stats
 │       └── metrics.py           # VUS-PR / VUS-ROC / AUPRC / AUROC / Best-F1 / PA-F1-best
-├── crossad/                     # Backbone thứ 5: CrossAD + ModifiedSFA + Align (EXP-002)
-│   ├── crossad_core/            # Kiến trúc CrossAD lõi
-│   ├── modules/                 # TSModifiedSFA, TextTSAlign, ResidualVAEHead, CrossADMultimodal
-│   ├── configs/                 # model_configs_0.json & baseline_smd_metrics.json
-│   ├── ts_ad_evaluation/        # Evaluator chuẩn từ repo gốc CrossAD
-│   ├── results/                 # Toàn bộ 7 run (baseline + 6 ablations) & ablation_summary.csv
-│   ├── train_eval.py            # CLI train / eval / ablation (SMD concat)
-│   ├── smoke_test.py            # Kiểm chứng nhanh end-to-end
-│   └── colab_run.ipynb          # Notebook chạy GPU Colab
 ├── captions/                    # Bundled raw VLM text captions (~2 MB, thuần text)
 │   ├── SMD/                     # {train,val,test}_captions.jsonl
 │   └── PSM/                     # {train,val,test}_captions.json + generate_psm_text.py
 └── results/
     ├── *.json                   # 11+ JSON kết quả đã verified (SMD, PSM, MSL, SMAP)
+    ├── crossad_smd/             # Kết quả CrossAD SMD archived (~88 KB, loaded live bởi export_excel.py)
     ├── banks/                   # *_k64_captions.json (*.pt CLIP banks được gitignore)
     └── logs/                    # Toàn bộ log huấn luyện
 ```
@@ -94,22 +87,20 @@ Raw datasets, checkpoints (`*.pth`) và precomputed CLIP banks (`*.pt`) không �
 ## Lệnh chạy nhanh
 
 ```bash
-# --- 1. Smoke tests (CPU) ---
+# --- 1. Smoke tests ---
 python -u run.py --backbone conv --stage smoke
 python -u run.py --backbone streamvae --stage smoke
+python -u run.py --backbone crossad --stage smoke
 
-# --- 2. SMD 28/28 (ConvTSAE / STREAM-VAE) ---
+# --- 2. SMD 28/28 (ConvTSAE / STREAM-VAE / CrossAD) ---
 python -u run.py --backbone streamvae --stage 0b --machines machine-1-1
+python -u run.py --backbone crossad --stage 0b --machines machine-1-1
 python -u run.py --backbone conv --stage 1
 
 # --- 3. Multi-dataset: PSM, MSL, SMAP × (STREAM-VAE, ConvTSAE, MSCAD) ---
 python -u run_multidataset.py --datasets psm,msl,smap
 
-# --- 4. CrossAD (EXP-002, xem chi tiết tại crossad/README.md) ---
-python -u crossad/smoke_test.py
-python -u crossad/train_eval.py --stage baseline_check --fast_eval --exp_name smoke_parity
-
-# --- 5. Xuất bảng tổng hợp Excel (tự đọc live JSON trong results/ & crossad/results/) ---
+# --- 4. Xuất bảng tổng hợp Excel (tự đọc live JSON trong results/) ---
 python -u export_excel.py
 ```
 

@@ -21,11 +21,8 @@ from openpyxl.utils import get_column_letter
 
 EXP_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = EXP_DIR / "results"
-EXP002_DIR = (
-    EXP_DIR / "crossad"
-    if (EXP_DIR / "crossad" / "results").is_dir()
-    else EXP_DIR.parent / "exp_002_crossad_text_smd"
-)
+CROSSAD_SMD_RESULTS_DIR = RESULTS_DIR / "crossad_smd"
+EXP002_DIR = EXP_DIR.parent / "exp_002_crossad_text_smd"
 OUT_PATH = EXP_DIR / "exp_001_ts_sfa_results.xlsx"
 
 # Palette
@@ -175,11 +172,19 @@ def _short_train_mode(mode: str) -> str:
 
 
 def load_exp002_crossad_smd() -> dict[str, Any]:
-    """Load CrossAD SMD (concat) results from crossad/ (fallback: ../exp_002_crossad_text_smd/)."""
-    base = _load_json(EXP002_DIR / "configs" / "baseline_smd_metrics.json")
+    """Load CrossAD SMD (concat) results from results/crossad_smd/ (fallback: ../exp_002_crossad_text_smd/)."""
+    if (CROSSAD_SMD_RESULTS_DIR / "baseline_smd_metrics.json").is_file():
+        base_path = CROSSAD_SMD_RESULTS_DIR / "baseline_smd_metrics.json"
+        csv_path = CROSSAD_SMD_RESULTS_DIR / "ablation_summary.csv"
+        runs_root = CROSSAD_SMD_RESULTS_DIR
+    else:
+        base_path = EXP002_DIR / "configs" / "baseline_smd_metrics.json"
+        csv_path = EXP002_DIR / "results" / "ablation_summary.csv"
+        runs_root = EXP002_DIR / "results"
+
+    base = _load_json(base_path)
 
     ablation_meta: dict[str, str] = {}
-    csv_path = EXP002_DIR / "results" / "ablation_summary.csv"
     with csv_path.open("r", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             ablation_meta[row["exp_name"]] = (
@@ -213,8 +218,8 @@ def load_exp002_crossad_smd() -> dict[str, Any]:
         ("A4_random_ctrl", None),
     ]
     for run_name, fallback_meta in run_order:
-        m = _load_json(EXP002_DIR / "results" / run_name / "metrics.json")
-        h = _load_json(EXP002_DIR / "results" / run_name / "history.json")
+        m = _load_json(runs_root / run_name / "metrics.json")
+        h = _load_json(runs_root / run_name / "history.json")
         best_h = min(h, key=lambda x: x["val_recon"])
         lam0 = m["lam0"]
         best = m["best"]
@@ -665,12 +670,12 @@ def build_full_ablations(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None
     _apply_block_borders(ws, r_psm_h, cur - 1, 1, 12, group_breaks=[2, 5, 7, 9])
     cur += 1
 
-    # Sub-table 2B-ii: SMD (concat) — loaded LIVE from crossad/results/
+    # Sub-table 2B-ii: SMD (concat) — loaded LIVE from results/crossad_smd/
     ws.merge_cells(start_row=cur, start_column=1, end_row=cur, end_column=12)
     st_smd = ws.cell(
         row=cur,
         column=1,
-        value="2B-ii. CrossAD on SMD Concatenated — SFA-Only vs Align Sweep, live from crossad/results/",
+        value="2B-ii. CrossAD on SMD Concatenated — SFA-Only vs Align Sweep, live from results/crossad_smd/",
     )
     st_smd.font = Font(name=FONT_NAME, size=10, bold=True, color=NAVY_DARK)
     st_smd.fill = FILL_BLOCK
@@ -986,7 +991,7 @@ def build_main_table(ws, exp1: dict[str, Any], exp2: dict[str, Any]) -> None:
         "1. Scope: SMD & PSM with the Direct Plot → VLM → CLIP pipeline, seed=42. Uncaptioned datasets and cluster-summary text banks are excluded from this table.",
         "2. SMD — 28 Entities = macro average over 28 individual server machines, eval_stride=1, causal endpoint scoring. SMD — Concatenated = single concatenated test series following CrossAD protocol. Do not compare across these two columns directly.",
         "3. * EXP-001 VLM Captions — Temporal FiLM uses causal preceding-block lookup with zero leak into the current window, benchmarked against Backbone Only, Numeric Stats, and Shuffled VLM Captions. On SMD — 28 Entities, VLM Captions ≈ Shuffled VLM Captions across STREAM-VAE & ConvTSAE.",
-        "4. ** CrossAD loads SMD — Concatenated live from crossad/results/. At best λ=0.05 it reaches 0.2351/0.8530; fair λ=0.00 SFA-only is 0.2345/0.8581. On PSM paper-style scoring, Random Embeddings explain 75.0% of the VLM gain, 89.0% step-wise, and PCA-Error 0.5423 beats all SFA variants.",
+        "4. ** CrossAD loads SMD — Concatenated live from results/crossad_smd/. At best λ=0.05 it reaches 0.2351/0.8530; fair λ=0.00 SFA-only is 0.2345/0.8581. On PSM paper-style scoring, Random Embeddings explain 75.0% of the VLM gain, 89.0% step-wise, and PCA-Error 0.5423 beats all SFA variants.",
         "5. Green bold = best variant within each backbone block per column. Green/red italic Δ = |Δ| > 0.005 vs Backbone Only. Full ablations, acausal current-window diagnostics, |γ_t| Identity Shortcut evidence, and MoE gating are in Full_Ablations.",
     ]
     for idx, line in enumerate(footnotes):
