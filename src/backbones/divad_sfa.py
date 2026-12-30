@@ -16,7 +16,7 @@ from torch import Tensor, nn
 from torch.distributions import Normal, kl_divergence
 
 from src.sfa.fusion import AdaptiveFusion
-from src.sfa.modified_sfa import ModifiedSFA
+from src.sfa.modified_sfa import ModifiedSFA, apply_output_sfa, build_output_sfa, split_sfa_mode
 
 
 def _positive(params: Tensor, shift: float, scale: float = 1.0) -> Tensor:
@@ -95,6 +95,7 @@ class DivadSFA(nn.Module):
         if kernel_size % 2 == 0:
             raise ValueError(f"kernel_size must be odd, got {kernel_size}.")
         self.name = "DivadSFA"
+        self.sfa_post, sfa_mode = split_sfa_mode(sfa_mode)
         self.n_feats = int(feats)
         self.win_size = int(win_size)
         self.n_domains = int(n_domains)
@@ -115,7 +116,7 @@ class DivadSFA(nn.Module):
 
         # Created last so that every arm starts from the same base weights for a given seed.
         self.sfa: ModifiedSFA | None = None
-        if cond_dim is not None:
+        if cond_dim is not None and not self.sfa_post:
             fusion = AdaptiveFusion(z_dim, spatial_dims=1) if sfa_mode == "adaptive" else None
             self.sfa = ModifiedSFA(
                 feat_channels=z_dim,
@@ -130,6 +131,13 @@ class DivadSFA(nn.Module):
                 sfa_mode=sfa_mode,
             )
 
+        # Text on the decoder output instead of the latent (sfa_mode='post...').
+        self.out_sfa: ModifiedSFA | None = None
+        if cond_dim is not None and self.sfa_post:
+            self.out_sfa = build_output_sfa(
+                feats, self.win_size, cond_dim, sfa_hidden, sfa_mode, zero_init_sfa, normalize_cond
+            )
+
     def decode(self, z: Tensor, cond: Tensor | None = None, return_diag: bool = False) -> tuple[Normal, dict[str, Tensor] | None]:
         z_seq = z.unsqueeze(-1).expand(-1, -1, self.win_size)  # [B, 2L, W]
         diag: dict[str, Tensor] | None = None
@@ -142,6 +150,8 @@ class DivadSFA(nn.Module):
                 diag = self.sfa.last_diag
         h, _ = self.dec_gru(z_seq.transpose(1, 2))
         loc, raw_scale = self.dec_conv(h.transpose(1, 2)).transpose(1, 2).chunk(2, dim=-1)
+        if self.out_sfa is not None:
+            loc, diag = apply_output_sfa(self.out_sfa, loc, cond, return_diag)
         return Normal(loc, _positive(raw_scale, self.softplus_shift)), diag
 
     def forward(

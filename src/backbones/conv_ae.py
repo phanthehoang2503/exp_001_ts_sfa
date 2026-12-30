@@ -9,7 +9,7 @@ import torch.nn.functional as F
 from torch import Tensor, nn
 
 from src.sfa.fusion import AdaptiveFusion
-from src.sfa.modified_sfa import ModifiedSFA
+from src.sfa.modified_sfa import ModifiedSFA, apply_output_sfa, build_output_sfa, split_sfa_mode
 
 
 class ConvTSAE(nn.Module):
@@ -38,6 +38,7 @@ class ConvTSAE(nn.Module):
         super().__init__()
         if task not in {"reconstruction", "forecasting"}:
             raise ValueError(f"Unsupported task: {task}")
+        self.sfa_post, sfa_mode = split_sfa_mode(sfa_mode)
         self.in_channels = in_channels
         self.win_size = win_size
         self.horizon = horizon
@@ -57,7 +58,7 @@ class ConvTSAE(nn.Module):
             self.latent_len = int(self.encoder(dummy).shape[-1])
 
         self.sfa: ModifiedSFA | None = None
-        if cond_dim is not None:
+        if cond_dim is not None and not self.sfa_post:
             fusion = AdaptiveFusion(latent_channels, spatial_dims=1) if sfa_mode == "adaptive" else None
             self.sfa = ModifiedSFA(
                 feat_channels=latent_channels,
@@ -97,6 +98,13 @@ class ConvTSAE(nn.Module):
             nn.Linear(latent_channels, align_dim) if align_dim is not None else None
         )
 
+        # Text on the decoder output instead of the latent (sfa_mode='post...').
+        self.out_sfa: ModifiedSFA | None = None
+        if cond_dim is not None and self.sfa_post:
+            self.out_sfa = build_output_sfa(
+                in_channels, win_size if task == "reconstruction" else horizon, cond_dim, sfa_hidden, sfa_mode, zero_init_sfa, normalize_cond
+            )
+
     def forward(
         self,
         x_in: Tensor,
@@ -125,6 +133,9 @@ class ConvTSAE(nn.Module):
             h = F.gelu(self.dec_conv1(z))
             h = F.gelu(self.dec_time(h))
             pred = self.dec_conv2(h).transpose(1, 2)  # (B, H, D)
+
+        if self.out_sfa is not None:
+            pred, diag = apply_output_sfa(self.out_sfa, pred, cond, return_diag)
 
         out: dict[str, Any] = {"pred": pred, "diag": diag}
         if self.rec_head is not None:

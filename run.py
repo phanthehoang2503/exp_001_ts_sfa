@@ -45,7 +45,7 @@ from src.backbones.mscad_sfa import MSCADSFA, train_and_eval_mscad
 from src.backbones.streamvae_sfa import StreamVAESFA, streamvae_loss, update_controlvae_beta
 from src.sfa.clip_text_encoder import CLIPTextEncoder
 from src.sfa.fusion import AdaptiveFusion
-from src.sfa.modified_sfa import ModifiedSFA
+from src.sfa.modified_sfa import ModifiedSFA, split_sfa_mode
 from src.sfa.text_guidance import SemanticBankGuidance
 from src.utils.data_smd import (
     WindowFeatureExtractor,
@@ -58,7 +58,7 @@ from src.utils.data_smd import (
     make_recon_indices,
     make_window_indices,
 )
-from src.utils.metrics import evaluate_all
+from src.utils.metrics import channel_error_scale, evaluate_all, log_channel_scores, resolve_score_mode
 from torch.distributions import Normal
 
 
@@ -421,6 +421,7 @@ def _train_and_eval_model(
 
     err_primary_chunks = []
     err_secondary_chunks = []
+    ep_ch_chunks = []
     te_ent_vals = []
     with torch.inference_mode():
         for start in range(0, len(te_in_t), batch_size * 4):
@@ -428,8 +429,10 @@ def _train_and_eval_model(
             x_in, y_tgt, cond, ent = get_batch(test_s, te_in_t, te_co_t, te_feats_t, te_raw_t, sel)
             with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
                 pred = model(x_in) if is_dlinear else model(x_in, cond=cond, return_diag=False)["pred"]
-            sq = (pred.float() - y_tgt.float()).pow(2).mean(dim=-1)  # (B, W or H)
+            sq_ch = (pred.float() - y_tgt.float()).pow(2)  # (B, W or H, D)
+            sq = sq_ch.mean(dim=-1)  # (B, W or H)
             if task == "reconstruction":
+                ep_ch_chunks.append(sq_ch[:, -1].cpu().numpy())
                 err_primary_chunks.append(sq[:, -1].cpu().numpy())      # endpoint_mse
                 err_secondary_chunks.append(sq.mean(dim=-1).cpu().numpy())  # win_mean_end
             else:
@@ -437,15 +440,33 @@ def _train_and_eval_model(
             if ent is not None:
                 te_ent_vals.append(float(ent.mean().item()))
 
+    score_mode = "mean"
+    metrics_by_view: dict[str, dict[str, float]] = {}
     if task == "reconstruction":
+        va_ch_chunks = []
+        with torch.inference_mode():
+            for start in range(0, len(va_in_t), batch_size * 4):
+                sel = torch.arange(start, min(start + batch_size * 4, len(va_in_t)), device=device)
+                x_in, y_tgt, cond, _ = get_batch(train_s, va_in_t, va_co_t, va_feats_t, va_raw_t, sel)
+                with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
+                    pred = model(x_in) if is_dlinear else model(x_in, cond=cond, return_diag=False)["pred"]
+                va_ch_chunks.append((pred.float() - y_tgt.float()).pow(2)[:, -1].cpu().numpy())
+        ep_log = log_channel_scores(np.concatenate(ep_ch_chunks, axis=0), channel_error_scale(np.concatenate(va_ch_chunks, axis=0)))
+        ep_log_s, _ = align_recon_scores(ep_log, ep_log, len(test_np), win_size)
         ep_scores, wm_scores = align_recon_scores(
             np.concatenate(err_primary_chunks, axis=0),
             np.concatenate(err_secondary_chunks, axis=0),
             len(test_np),
             win_size,
         )
-        metrics_primary = evaluate_all(test_label, ep_scores, max_buffer=max_buffer)
-        metrics_secondary = evaluate_all(test_label, wm_scores, max_buffer=max_buffer)
+        metrics_by_view = {
+            "endpoint_log": evaluate_all(test_label, ep_log_s, max_buffer=max_buffer),
+            "endpoint_mse": evaluate_all(test_label, ep_scores, max_buffer=max_buffer),
+            "win_mean_end": evaluate_all(test_label, wm_scores, max_buffer=max_buffer),
+        }
+        score_mode = resolve_score_mode(str(cfg["training"]["score_mode"]))
+        metrics_primary = metrics_by_view["endpoint_log" if score_mode == "log" else "endpoint_mse"]
+        metrics_secondary = metrics_by_view["win_mean_end"]
         sec_tag = "win_mean"
     else:
         agg_scores, s1_scores = causal_multistep_aggregate(
@@ -464,8 +485,9 @@ def _train_and_eval_model(
     if log_fn is not None:
         disp_name = f"{arm_name}_{sfa_mode}" if (use_sfa and sfa_mode is not None) else arm_name
         diag_str = (" | " + ", ".join(f"{k}={v:.4f}" for k, v in last_diag.items())) if last_diag else ""
+        view_str = f"log={metrics_by_view['endpoint_log']['VUS-PR']:.4f}, ep_mse={metrics_by_view['endpoint_mse']['VUS-PR']:.4f}, " if metrics_by_view else ""
         log_fn(
-            f"  [{disp_name:15s}] VUS-PR={metrics_primary['VUS-PR']:.4f} ({sec_tag}={metrics_secondary['VUS-PR']:.4f}) "
+            f"  [{disp_name:15s}] VUS-PR={metrics_primary['VUS-PR']:.4f} ({view_str}{sec_tag}={metrics_secondary['VUS-PR']:.4f}) "
             f"AUPRC={metrics_primary['AUPRC']:.4f} AUROC={metrics_primary['AUROC']:.4f} "
             f"best_ep={best_epoch}/{epochs} val={best_val:.4f} ({elapsed:.1f}s){diag_str}"
         )
@@ -474,8 +496,10 @@ def _train_and_eval_model(
         "arm": arm_name,
         "task": task,
         "cond_source": cond_source,
+        "score_mode": score_mode,
         "metrics": metrics_primary,
         "metrics_secondary": metrics_secondary,
+        "metrics_by_view": metrics_by_view,
         "train_loss_last": last_train_loss,
         "best_val_loss": best_val,
         "best_epoch": best_epoch,
@@ -825,7 +849,7 @@ def _train_and_eval_streamvae(
     model.load_state_dict(best_state)
     model.eval()
 
-    ep_nll_chunks, ep_mse_chunks, wm_nll_chunks, te_ent_vals = [], [], [], []
+    ep_nll_chunks, ep_mse_chunks, wm_nll_chunks, ep_ch_chunks, te_ent_vals = [], [], [], [], []
     with torch.inference_mode():
         for start in range(0, len(te_in_t), batch_size * 4):
             sel = torch.arange(start, min(start + batch_size * 4, len(te_in_t)), device=device)
@@ -835,19 +859,33 @@ def _train_and_eval_streamvae(
             mse_pt = (out["rec_mu"] - x_in).pow(2).mean(dim=-1)                         # (B, W)
             ep_nll_chunks.append(nll_pt[:, -1].cpu().numpy())
             ep_mse_chunks.append(mse_pt[:, -1].cpu().numpy())
+            ep_ch_chunks.append((out["rec_mu"] - x_in).pow(2)[:, -1].cpu().numpy())
             wm_nll_chunks.append(nll_pt.mean(dim=-1).cpu().numpy())
             if ent is not None:
                 te_ent_vals.append(float(ent.mean().item()))
 
+    va_ch_chunks = []
+    with torch.inference_mode():
+        for start in range(0, len(va_in_t), batch_size * 4):
+            sel = torch.arange(start, min(start + batch_size * 4, len(va_in_t)), device=device)
+            x_in, cond, _ = get_batch(train_s, va_in_t, va_co_t, va_feats_t, va_raw_t, sel)
+            out = model(x_in, cond=cond, return_diag=False)
+            va_ch_chunks.append((out["rec_mu"] - x_in).pow(2)[:, -1].cpu().numpy())
+    ep_log = log_channel_scores(np.concatenate(ep_ch_chunks, axis=0), channel_error_scale(np.concatenate(va_ch_chunks, axis=0)))
+
     wm_nll_arr = np.concatenate(wm_nll_chunks, axis=0)
+    ep_log_s, _ = align_recon_scores(ep_log, wm_nll_arr, len(test_np), win_size)
     ep_nll_s, wm_end_s = align_recon_scores(np.concatenate(ep_nll_chunks, axis=0), wm_nll_arr, len(test_np), win_size)
     ep_mse_s, _ = align_recon_scores(np.concatenate(ep_mse_chunks, axis=0), wm_nll_arr, len(test_np), win_size)
     wm_ctr_s = _align_center_pad(wm_nll_arr, win_size, len(test_np))
 
+    m_ep_log = evaluate_all(test_label, ep_log_s, max_buffer=max_buffer)
     m_ep_nll = evaluate_all(test_label, ep_nll_s, max_buffer=max_buffer)
     m_ep_mse = evaluate_all(test_label, ep_mse_s, max_buffer=max_buffer)
     m_wm_end = evaluate_all(test_label, wm_end_s, max_buffer=max_buffer)
     m_wm_ctr = evaluate_all(test_label, wm_ctr_s, max_buffer=max_buffer)
+    score_mode = resolve_score_mode(str(cfg["training"]["score_mode"]))
+    m_primary = m_ep_log if score_mode == "log" else m_ep_nll
 
     if te_ent_vals:
         last_diag["test_norm_entropy"] = float(np.mean(te_ent_vals))
@@ -859,9 +897,9 @@ def _train_and_eval_streamvae(
         disp_name = f"{arm_name}_{sfa_mode}" if (use_sfa and sfa_mode is not None) else arm_name
         diag_str = (" | " + ", ".join(f"{k}={v:.4f}" for k, v in last_diag.items())) if last_diag else ""
         log_fn(
-            f"  [{disp_name:15s}] ep_nll={m_ep_nll['VUS-PR']:.4f} (ep_mse={m_ep_mse['VUS-PR']:.4f}, "
+            f"  [{disp_name:15s}] log={m_ep_log['VUS-PR']:.4f} ep_nll={m_ep_nll['VUS-PR']:.4f} (ep_mse={m_ep_mse['VUS-PR']:.4f}, "
             f"wm_end={m_wm_end['VUS-PR']:.4f}, wm_ctr={m_wm_ctr['VUS-PR']:.4f}) "
-            f"AUPRC={m_ep_nll['AUPRC']:.4f} best_ep={best_epoch}/{epochs} beta={model.beta:.3f} kl={last_kl:.1f} ({elapsed:.1f}s){diag_str}"
+            f"AUPRC={m_primary['AUPRC']:.4f} best_ep={best_epoch}/{epochs} beta={model.beta:.3f} kl={last_kl:.1f} ({elapsed:.1f}s){diag_str}"
         )
 
     return {
@@ -869,9 +907,11 @@ def _train_and_eval_streamvae(
         "backbone": "streamvae",
         "es_mode": es_mode,
         "sfa_gate_moe": sfa_gate_moe,
-        "metrics": m_ep_nll,
+        "score_mode": score_mode,
+        "metrics": m_primary,
         "metrics_secondary": m_wm_end,
         "metrics_by_view": {
+            "endpoint_log": m_ep_log,
             "endpoint_nll": m_ep_nll,
             "endpoint_mse": m_ep_mse,
             "win_mean_end": m_wm_end,
@@ -1041,6 +1081,7 @@ def _train_and_eval_crossad(
 
     model = CrossADSFA(
         win_size=win_size,
+        n_feats=n_channels,
         patch_len=int(ca_cfg["patch_len"]),
         ms_kernels=ca_cfg["ms_kernels"],
         ms_method=str(ca_cfg.get("ms_method", "average_pooling")),
@@ -1161,7 +1202,7 @@ def _train_and_eval_crossad(
     model.load_state_dict(best_state)
     model.eval()
 
-    ep_mse_chunks, wm_mse_chunks, te_ent_vals = [], [], []
+    ep_mse_chunks, wm_mse_chunks, ep_ch_chunks, te_ent_vals = [], [], [], []
     full_len = len(test_np)
     ov_sum = np.zeros(full_len, dtype=np.float64) if ev_stride > 1 else None
     ov_cnt = np.zeros(full_len, dtype=np.float64) if ev_stride > 1 else None
@@ -1170,7 +1211,9 @@ def _train_and_eval_crossad(
             sel = torch.arange(start, min(start + eval_batch_size, len(te_in_t)), device=device)
             x_in, cond, ent = get_batch(test_s, te_in_t, te_co_t, te_feats_t, te_raw_t, sel)
             with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
-                pt_score = model.infer(x_in, cond=cond).mean(dim=-1)  # (B, W)
+                ch_score = model.infer(x_in, cond=cond)  # (B, W, D)
+                pt_score = ch_score.mean(dim=-1)  # (B, W)
+            ep_ch_chunks.append(ch_score[:, -1].float().cpu().numpy())
             pt_np = pt_score.float().cpu().numpy()
             ep_mse_chunks.append(pt_np[:, -1])
             wm_mse_chunks.append(pt_np.mean(axis=-1))
@@ -1182,11 +1225,22 @@ def _train_and_eval_crossad(
             if ent is not None:
                 te_ent_vals.append(float(ent.mean().item()))
 
+    va_ch_chunks = []
+    with torch.inference_mode():
+        for start in range(0, len(va_in_t), eval_batch_size):
+            sel = torch.arange(start, min(start + eval_batch_size, len(va_in_t)), device=device)
+            x_in, cond, _ = get_batch(train_s, va_in_t, va_co_t, va_feats_t, va_raw_t, sel)
+            with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
+                ch_score = model.infer(x_in, cond=cond)
+            va_ch_chunks.append(ch_score[:, -1].float().cpu().numpy())
+    ep_log = log_channel_scores(np.concatenate(ep_ch_chunks, axis=0), channel_error_scale(np.concatenate(va_ch_chunks, axis=0)))
+
     ep_arr = np.concatenate(ep_mse_chunks, axis=0)
     wm_arr = np.concatenate(wm_mse_chunks, axis=0)
     metrics_by_view: dict[str, dict[str, float]] = {}
     if ev_stride == 1:
         ep_mse_s, wm_end_s = align_recon_scores(ep_arr, wm_arr, full_len, win_size)
+        ep_log_s, _ = align_recon_scores(ep_log, wm_arr, full_len, win_size)
         wm_ctr_s = _align_center_pad(wm_arr, win_size, full_len)
         m_ep_mse = evaluate_all(test_label, ep_mse_s, max_buffer=max_buffer)
         m_wm_end = evaluate_all(test_label, wm_end_s, max_buffer=max_buffer)
@@ -1201,6 +1255,7 @@ def _train_and_eval_crossad(
         end_pos = te_in + (win_size - 1)
         all_pos = np.arange(full_len)
         ep_mse_s = np.interp(all_pos, end_pos, ep_arr).astype(np.float32)
+        ep_log_s = np.interp(all_pos, end_pos, ep_log).astype(np.float32)
         wm_end_s = np.interp(all_pos, end_pos, wm_arr).astype(np.float32)
         dense_wm = np.interp(np.arange(full_len - win_size + 1), te_in, wm_arr).astype(np.float32)
         wm_ctr_s = _align_center_pad(dense_wm, win_size, full_len)
@@ -1219,6 +1274,9 @@ def _train_and_eval_crossad(
             "win_mean_center": m_wm_ctr,
             "overlap_mean": m_ov,
         }
+    metrics_by_view["endpoint_log"] = evaluate_all(test_label, ep_log_s, max_buffer=max_buffer)
+    score_mode = resolve_score_mode(str(cfg["training"]["score_mode"]))
+    m_primary = metrics_by_view["endpoint_log" if score_mode == "log" else "endpoint_mse"]
 
     if te_ent_vals:
         last_diag["test_norm_entropy"] = float(np.mean(te_ent_vals))
@@ -1231,8 +1289,8 @@ def _train_and_eval_crossad(
         diag_str = (" | " + ", ".join(f"{k}={v:.4f}" for k, v in last_diag.items())) if last_diag else ""
         ov_str = f", ov={metrics_by_view['overlap_mean']['VUS-PR']:.4f}" if "overlap_mean" in metrics_by_view else ""
         log_fn(
-            f"  [{disp_name:15s}] ep_mse={m_ep_mse['VUS-PR']:.4f} (wm_end={m_wm_end['VUS-PR']:.4f}, "
-            f"wm_ctr={m_wm_ctr['VUS-PR']:.4f}{ov_str}) AUPRC={m_ep_mse['AUPRC']:.4f} "
+            f"  [{disp_name:15s}] log={metrics_by_view['endpoint_log']['VUS-PR']:.4f} ep_mse={m_ep_mse['VUS-PR']:.4f} (wm_end={m_wm_end['VUS-PR']:.4f}, "
+            f"wm_ctr={m_wm_ctr['VUS-PR']:.4f}{ov_str}) AUPRC={m_primary['AUPRC']:.4f} "
             f"best_ep={best_epoch}/{epochs} val={best_score:.4f} ({elapsed:.1f}s){diag_str}"
         )
 
@@ -1241,7 +1299,8 @@ def _train_and_eval_crossad(
         "backbone": "crossad",
         "win_size": win_size,
         "eval_stride": ev_stride,
-        "metrics": m_ep_mse,
+        "score_mode": score_mode,
+        "metrics": m_primary,
         "metrics_secondary": m_wm_end,
         "metrics_by_view": metrics_by_view,
         "train_loss_last": last_train_loss,
@@ -1363,7 +1422,8 @@ def _train_and_eval_divad(
     d_weight = float(dv_cfg["d_classifier_weight"])
     grad_clip = float(dv_cfg["grad_clip"])
     patience = int(dv_cfg["patience"])
-    primary_score = str(dv_cfg["primary_score"])
+    score_mode = resolve_score_mode(str(cfg["training"]["score_mode"]))
+    primary_score = "endpoint_log" if score_mode == "log" else str(dv_cfg["primary_score"])
     max_buffer = int(cfg["training"]["max_buffer"])
     n_channels = train_np.shape[1]
 
@@ -1529,7 +1589,7 @@ def _train_and_eval_divad(
         ]).cpu().numpy()
     agg_post = GaussianMixture(n_components=int(dv_cfg["agg_post_components"]), random_state=0).fit(zy_normal)
 
-    ep_nll_chunks, ep_mse_chunks, wm_nll_chunks, prior_chunks, agg_chunks, te_ent_vals = [], [], [], [], [], []
+    ep_nll_chunks, ep_mse_chunks, wm_nll_chunks, prior_chunks, agg_chunks, ep_ch_chunks, te_ent_vals = [], [], [], [], [], [], []
     with torch.inference_mode():
         for start in range(0, len(te_in_t), eval_batch_size):
             sel = torch.arange(start, min(start + eval_batch_size, len(te_in_t)), device=device)
@@ -1540,11 +1600,21 @@ def _train_and_eval_divad(
             zy_mean = out["qzy"].mean
             ep_nll_chunks.append(nll_pt[:, -1].cpu().numpy())
             ep_mse_chunks.append(mse_pt[:, -1].cpu().numpy())
+            ep_ch_chunks.append((out["px"].mean - x_in).pow(2)[:, -1].cpu().numpy())
             wm_nll_chunks.append(nll_pt.mean(dim=-1).cpu().numpy())
             prior_chunks.append(-model.pzy.log_prob(zy_mean).cpu().numpy())
             agg_chunks.append(-agg_post.score_samples(zy_mean.cpu().numpy()))
             if ent is not None:
                 te_ent_vals.append(float(ent.mean().item()))
+
+    va_ch_chunks = []
+    with torch.inference_mode():
+        for start in range(0, len(va_in_t), eval_batch_size):
+            sel = torch.arange(start, min(start + eval_batch_size, len(va_in_t)), device=device)
+            x_in, cond, _ = get_batch(train_s, va_in_t, va_co_t, va_feats_t, va_raw_t, sel)
+            out = model(x_in, cond=cond, sample=False)
+            va_ch_chunks.append((out["px"].mean - x_in).pow(2)[:, -1].cpu().numpy())
+    ep_log = log_channel_scores(np.concatenate(ep_ch_chunks, axis=0), channel_error_scale(np.concatenate(va_ch_chunks, axis=0)))
 
     wm_nll_arr = np.concatenate(wm_nll_chunks, axis=0)
 
@@ -1552,6 +1622,7 @@ def _train_and_eval_divad(
         return align_recon_scores(np.concatenate(chunks, axis=0), wm_nll_arr, len(test_np), win_size)[0]
 
     views = {
+        "endpoint_log": to_end([ep_log]),
         "endpoint_nll": to_end(ep_nll_chunks),
         "endpoint_mse": to_end(ep_mse_chunks),
         "win_mean_end": to_end(wm_nll_chunks),
@@ -1573,7 +1644,7 @@ def _train_and_eval_divad(
         disp_name = f"{arm_name}_{sfa_mode}" if (use_sfa and sfa_mode is not None) else arm_name
         diag_str = " | " + ", ".join(f"{k}={v:.4f}" for k, v in last_diag.items())
         log_fn(
-            f"  [{disp_name:15s}] ep_nll={m_views['endpoint_nll']['VUS-PR']:.4f} (ep_mse={m_views['endpoint_mse']['VUS-PR']:.4f}, "
+            f"  [{disp_name:15s}] log={m_views['endpoint_log']['VUS-PR']:.4f} ep_nll={m_views['endpoint_nll']['VUS-PR']:.4f} (ep_mse={m_views['endpoint_mse']['VUS-PR']:.4f}, "
             f"wm_end={m_views['win_mean_end']['VUS-PR']:.4f}, prior={m_views['prior_nll']['VUS-PR']:.4f}, "
             f"agg_post={m_views['agg_post_nll']['VUS-PR']:.4f}) primary={primary_score} "
             f"AUPRC={m_views[primary_score]['AUPRC']:.4f} best_ep={best_epoch}/{epochs} val={best_score:.4f} ({elapsed:.1f}s){diag_str}"
@@ -1583,6 +1654,7 @@ def _train_and_eval_divad(
         "arm": arm_name,
         "backbone": "divad",
         "win_size": win_size,
+        "score_mode": score_mode,
         "primary_score": primary_score,
         "metrics": m_views[primary_score],
         "metrics_secondary": m_views["win_mean_end"],
@@ -1707,6 +1779,7 @@ def _train_and_eval_mscad(
         eval_batch_size=int(ms_cfg["eval_batch_size"]),
         lr=float(ms_cfg["lr"]),
         max_buffer=int(cfg["training"]["max_buffer"]),
+        score_mode=str(cfg["training"]["score_mode"]),
         sfa_mode=sfa_mode or "temporal",
         sfa_hidden=int(ms_cfg["sfa_hidden"]),
         router=router,
@@ -1851,10 +1924,11 @@ def main() -> None:
     parser.add_argument("--provider", default=None, choices=["gemini", "openai_compat", "template"])
     parser.add_argument("--mock-clip", action="store_true")
     parser.add_argument("--sfa-ablation", action="store_true", help="Also run channel-only & temporal-only in Stage 0b.")
-    parser.add_argument("--arms", default=None, help="Comma-separated arm subset (default: A0,A1a,A1b,A2; supports suffixes e.g. A2_temporal,A1a_temporal).")
+    parser.add_argument("--arms", default=None, help="Comma-separated arm subset (default: A0,A1a,A1b,A2; supports suffixes e.g. A2_temporal,A1a_temporal; A3_post-temporal puts the text on the decoder output instead of the latent).")
     parser.add_argument("--shared-bank", default=None, help="Path to a shared .pt semantic bank reused across all machines.")
     parser.add_argument("--raw-caption-bank", default=None, help="Path to per-window raw VLM CLIP bank (.pt) for A3/A3shuf/A3curr.")
     parser.add_argument("--out-tag", default=None, help="Optional output filename prefix replacing stage{stage}{sfx}.")
+    parser.add_argument("--score", default=None, choices=["log", "mean"], help="Primary anomaly score (default: training.score_mode in the config).")
     parser.add_argument("--align-weight", type=float, default=None)
     parser.add_argument("--rec-weight", type=float, default=None)
     parser.add_argument("--log-file", default=None)
@@ -1867,6 +1941,9 @@ def main() -> None:
         cfg["data"]["cond_source"] = args.cond_source
     if args.seed is not None:
         cfg["seed"] = args.seed
+    if args.score is not None:
+        cfg["training"]["score_mode"] = args.score
+    resolve_score_mode(str(cfg["training"]["score_mode"]))
     if args.align_weight is not None:
         cfg["model"]["align_loss_weight"] = args.align_weight
     if args.rec_weight is not None:
@@ -1915,6 +1992,9 @@ def main() -> None:
             machines = [m for i, m in enumerate(machines) if i % s_tot == s_idx]
             log(f"Shard {s_idx}/{s_tot}: {len(machines)} machines")
 
+        # Log-scored runs get their own file names, so they never overwrite results scored the old way.
+        score_sfx = "_log" if (cfg["training"]["score_mode"] == "log" and task == "reconstruction") else ""
+        log(f"Primary score: {'endpoint_log' if score_sfx else 'mean over channels'}")
         seed = int(cfg["seed"])
         provider = args.provider or str(cfg["llm"]["provider"])
         out_dir = HERE / "results"
@@ -1968,7 +2048,7 @@ def main() -> None:
                 for name in keys
             }
             sfx = f"_{backbone}" if backbone != "conv" else ""
-            out_file = out_dir / f"stage0a{sfx}_results.json"
+            out_file = out_dir / f"stage0a{sfx}{score_sfx}_results.json"
             out_file.write_text(json.dumps({"stage": "0a", "backbone": backbone, "task": task, "cond_source": cond_source, "seed": seed, "machines": machines, "macro_vus_pr": macro, "rows": rows}, indent=2), encoding="utf-8")
             log(f"\n=== Stage 0a ({backbone}/{task}) Macro VUS-PR: {macro} -> saved {out_file} ===")
             return
@@ -1988,7 +2068,8 @@ def main() -> None:
                 base_arm, mode = arm_spec.split("_", 1)
             else:
                 base_arm, mode = arm_spec, None
-            if base_arm not in valid_bases or mode not in valid_modes:
+            fusion_mode = split_sfa_mode(mode)[1] if mode is not None else None  # 'post-temporal' -> 'temporal'
+            if base_arm not in valid_bases or fusion_mode not in valid_modes:
                 raise ValueError(f"Unsupported arm spec '{arm_spec}'.")
 
         need_bank = any(a.split("_")[0] in {"A1a", "A2"} for a in selected_arms if a not in {"PCA-Error", "KMeans-Dist", "DLinear"})
@@ -2115,7 +2196,7 @@ def main() -> None:
         sfx = f"_{backbone}" if backbone != "conv" else ""
         base_tag = args.out_tag if args.out_tag else f"stage{args.stage}{sfx}"
         tag = base_tag + (f"_s{args.shard.replace('/', 'of')}" if args.shard else "")
-        out_file = out_dir / f"{tag}_results.json"
+        out_file = out_dir / f"{tag}{score_sfx}_results.json"
         out_file.write_text(json.dumps({"stage": args.stage, "backbone": backbone, "task": task, "cond_source": cond_source, "seed": seed, "verdict": verdict, "rows": rows}, indent=2), encoding="utf-8")
         log(f"\n=== Stage {args.stage} ({backbone}/{task}) Verdict: {verdict['verdict']} | Macro VUS-PR: {verdict['macro_vus_pr']} -> saved {out_file} ===")
     finally:

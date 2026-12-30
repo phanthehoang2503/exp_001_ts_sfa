@@ -46,6 +46,7 @@ from src.backbones.mscad_sfa import train_and_eval_mscad
 from src.sfa.clip_text_encoder import CLIPTextEncoder, create_text_encoder
 from src.sfa.text_guidance import SemanticBankGuidance
 from src.utils.data_smd import WindowFeatureExtractor
+from src.utils.metrics import resolve_score_mode
 
 
 def _resolve_data_root(dataset_name: str | None = None) -> Path:
@@ -256,6 +257,11 @@ def encode_preclip_bank(preclip_path: Path, device: torch.device, log_fn: Any) -
     return p
 
 
+def _scored_path(path: Path, cfg: dict[str, Any]) -> Path:
+    """Log-scored runs get their own file, so they never overwrite results scored the old way."""
+    return path.with_name(f"{path.stem}_log{path.suffix}") if cfg["training"]["score_mode"] == "log" else path
+
+
 def _save_and_sync(out_path: Path, payload: dict[str, Any], drive_dir: Path | None, log_fn: Any) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
@@ -266,6 +272,9 @@ def _save_and_sync(out_path: Path, payload: dict[str, Any], drive_dir: Path | No
 
 def _print_psm_comparison(out: dict[str, Any], sfa_mode: str, log_fn: Any) -> None:
     """Print side-by-side VUS-PR & AUPRC vs saved CLIP+FiLM PSM baselines if present."""
+    if out["score_mode"] == "log":
+        log_fn("Skipped the CLIP+FiLM comparison: the saved baselines use the mean score, this run uses the log score.")
+        return
     base_path = HERE / "results" / "multidataset_psm_results.json"
     ca_path = HERE / "results" / "multidataset_psm_crossad_results.json"
     clip_data: dict[str, Any] = {}
@@ -331,6 +340,7 @@ def run_dataset_psm(
         "seed": seed,
         "encoder": encoder_name,
         "sfa_mode": sfa_mode,
+        "score_mode": str(cfg["training"]["score_mode"]),
         "text_dim": int(raw_entry["text_dim"]),
         "train_shape": list(tr.shape),
         "test_shape": list(te.shape),
@@ -338,12 +348,20 @@ def run_dataset_psm(
         "results": {},
     }
 
+    sfa_modes = [m.strip() for m in sfa_mode.split(",") if m.strip()]  # e.g. "temporal,post-temporal": before and after the decoder
+    mode_tag = "+".join(sfa_modes)
+    text_arms = [
+        (f"{arm}_{mode}", arm, rmode, mode)
+        for mode in sfa_modes
+        for arm, rmode in (("A3", "past"), ("A3shuf", "shuf"), ("A3curr", "curr"))
+    ]
+
     is_custom = bool(out_tag or encoder_name != "clip" or sfa_mode != "temporal")
     out_path = (
         HERE / "results" / f"multidataset_psm_{out_tag}.json"
         if out_tag
         else (
-            HERE / "results" / f"multidataset_psm_{encoder_name}_{sfa_mode}.json"
+            HERE / "results" / f"multidataset_psm_{encoder_name}_{mode_tag}.json"
             if is_custom
             else (
                 HERE / "results" / "multidataset_psm_crossad_results.json"
@@ -353,6 +371,8 @@ def run_dataset_psm(
         )
     )
 
+    out_path = _scored_path(out_path, cfg)
+
     def _run_crossad() -> dict[str, Any]:
         ca_cfg = copy.deepcopy(cfg)
         ca_cfg["data"]["task"] = "reconstruction"
@@ -361,9 +381,7 @@ def run_dataset_psm(
         bs = int(batch_size_override) if batch_size_override is not None else 128
         for label, base_arm, rmode, smode in [
             ("A0", "A0", None, None),
-            (f"A3_{sfa_mode}", "A3", "past", sfa_mode),
-            (f"A3shuf_{sfa_mode}", "A3shuf", "shuf", sfa_mode),
-            (f"A3curr_{sfa_mode}", "A3curr", "curr", sfa_mode),
+            *text_arms,
         ]:
             r = _train_and_eval_crossad(
                 base_arm, tr, te, lb, ca_cfg, device, use_amp, amp_dtype, seed,
@@ -381,7 +399,8 @@ def run_dataset_psm(
         out["results"]["CrossAD"] = _run_crossad()
         _save_and_sync(out_path, out, drive_dir, log_fn)
         if is_custom:
-            _print_psm_comparison(out, sfa_mode, log_fn)
+            for mode in sfa_modes:
+                _print_psm_comparison(out, mode, log_fn)
         return out
 
     out["results"]["PCA-Error"] = _eval_pca_error(tr, te, lb, int(cfg["training"]["max_buffer"]))
@@ -395,9 +414,7 @@ def run_dataset_psm(
     sv_arms = (
         [
             ("A0", "A0", None, None, False),
-            (f"A3_{sfa_mode}", "A3", "past", sfa_mode, False),
-            (f"A3shuf_{sfa_mode}", "A3shuf", "shuf", sfa_mode, False),
-            (f"A3curr_{sfa_mode}", "A3curr", "curr", sfa_mode, False),
+            *((*arm, False) for arm in text_arms),
         ]
         if is_custom
         else [
@@ -434,9 +451,7 @@ def run_dataset_psm(
     cr_res = {}
     for label, base_arm, rmode, smode in [
         ("A0", "A0", None, None),
-        (f"A3_{sfa_mode}", "A3", "past", sfa_mode),
-        (f"A3shuf_{sfa_mode}", "A3shuf", "shuf", sfa_mode),
-        (f"A3curr_{sfa_mode}", "A3curr", "curr", sfa_mode),
+        *text_arms,
     ]:
         r = _train_and_eval_model(
             base_arm, tr, te, lb, cr_cfg, device, use_amp, amp_dtype, seed,
@@ -460,8 +475,7 @@ def run_dataset_psm(
         cf_res["DLinear"] = _train_and_eval_model("DLinear", tr, te, lb, cf_cfg, device, use_amp, amp_dtype, seed, is_dlinear=True, log_fn=log_fn)
     for label, base_arm, rmode, smode in [
         ("A0", "A0", None, None),
-        (f"A3_{sfa_mode}", "A3", "past", sfa_mode),
-        (f"A3shuf_{sfa_mode}", "A3shuf", "shuf", sfa_mode),
+        *(arm for arm in text_arms if arm[1] != "A3curr"),
     ]:
         r = _train_and_eval_model(
             base_arm, tr, te, lb, cf_cfg, device, use_amp, amp_dtype, seed,
@@ -476,17 +490,12 @@ def run_dataset_psm(
 
     # 4. MSCAD (2026_Guo_MSCAD exact d_model=256)
     ms_res = {}
-    for label, rmode in [
-        ("A0", None),
-        (f"A3_{sfa_mode}", "past"),
-        (f"A3shuf_{sfa_mode}", "shuf"),
-        (f"A3curr_{sfa_mode}", "curr"),
-    ]:
+    for label, _, rmode, smode in [("A0", "A0", None, None), *text_arms]:
         ms_res[label] = train_and_eval_mscad(
             label, tr, te, lb, device, seed=seed, train_stride=32, eval_stride=2,
             epochs=20, patience=5, batch_size=512, eval_batch_size=1024,
-            sfa_mode=sfa_mode, raw_caption_entry=(raw_entry if rmode else None),
-            raw_caption_mode=rmode, log_fn=log_fn,
+            sfa_mode=smode or "temporal", raw_caption_entry=(raw_entry if rmode else None),
+            raw_caption_mode=rmode, score_mode=str(cfg["training"]["score_mode"]), log_fn=log_fn,
         )
     out["results"]["MSCAD"] = ms_res
     if is_custom:
@@ -498,7 +507,8 @@ def run_dataset_psm(
 
     _save_and_sync(out_path, out, drive_dir, log_fn)
     if is_custom:
-        _print_psm_comparison(out, sfa_mode, log_fn)
+        for mode in sfa_modes:
+            _print_psm_comparison(out, mode, log_fn)
     return out
 
 
@@ -522,7 +532,7 @@ def run_dataset_bank(
     router_rand = SemanticBankGuidance(bank["centroids"], bank["e_bank_random_orth"], tau=tau, dist_scale=dscale)
 
     seed = int(cfg["seed"])
-    out: dict[str, Any] = {"dataset": name, "seed": seed, "train_shape": list(tr.shape), "test_shape": list(te.shape), "pos_rate": float(lb.mean()), "results": {}}
+    out: dict[str, Any] = {"dataset": name, "seed": seed, "score_mode": str(cfg["training"]["score_mode"]), "train_shape": list(tr.shape), "test_shape": list(te.shape), "pos_rate": float(lb.mean()), "results": {}}
 
     out["results"]["PCA-Error"] = _eval_pca_error(tr, te, lb, int(cfg["training"]["max_buffer"]))
     log_fn(f"  [PCA-Error   ] VUS-PR={out['results']['PCA-Error']['VUS-PR']:.4f} AUPRC={out['results']['PCA-Error']['AUPRC']:.4f}")
@@ -602,11 +612,11 @@ def run_dataset_bank(
             label, tr, te, lb, device, seed=seed, train_stride=ms_stride, eval_stride=ms_eval_stride,
             epochs=20, patience=5, batch_size=512, eval_batch_size=1024,
             sfa_mode="temporal", router=rtr, extractor=(ext if rtr is not None else None),
-            log_fn=log_fn,
+            score_mode=str(cfg["training"]["score_mode"]), log_fn=log_fn,
         )
     out["results"]["MSCAD"] = ms_res
 
-    _save_and_sync(HERE / "results" / f"multidataset_{name.lower()}_results.json", out, drive_dir, log_fn)
+    _save_and_sync(_scored_path(HERE / "results" / f"multidataset_{name.lower()}_results.json", cfg), out, drive_dir, log_fn)
     return out
 
 
@@ -618,14 +628,18 @@ def main() -> None:
     parser.add_argument("--eval-stride", type=int, default=None, help="Optional eval_stride override (CrossAD PSM default: 8)")
     parser.add_argument("--batch-size", type=int, default=None, help="Optional batch_size override (CrossAD PSM default: 128)")
     parser.add_argument("--encoder", default="clip", help="Text encoder for raw VLM captions: clip | bge | HF model id")
-    parser.add_argument("--sfa-mode", default="temporal", help="Fusion mode: adaptive | channel | temporal | sum | xattn")
+    parser.add_argument("--sfa-mode", default="temporal", help="Fusion mode: adaptive | channel | temporal | sum | xattn; prefix post- = text on the decoder output; comma-separated modes run together (e.g. temporal,post-temporal)")
     parser.add_argument("--out-tag", default="", help="Optional output tag saving to multidataset_psm_<out-tag>.json")
     parser.add_argument("--include-crossad", action="store_true", help="Include CrossAD in the full PSM pass")
+    parser.add_argument("--score", default=None, choices=["log", "mean"], help="Primary anomaly score (default: training.score_mode in the config)")
     parser.add_argument("--drive-dir", default=None)
     parser.add_argument("--log-file", default=None)
     args = parser.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    if args.score is not None:
+        cfg["training"]["score_mode"] = args.score
+    resolve_score_mode(str(cfg["training"]["score_mode"]))
     set_seed(int(cfg["seed"]))
     device, use_amp, amp_dtype = get_device_and_amp(bool(cfg["training"].get("use_amp", True)))
     drive_dir = Path(args.drive_dir) if args.drive_dir else None
@@ -641,7 +655,7 @@ def main() -> None:
             fh.flush()
 
     try:
-        log(f"Multi-dataset EXP-001 start | device={device} amp={use_amp} ({amp_dtype}) datasets={args.datasets}")
+        log(f"Multi-dataset EXP-001 start | device={device} amp={use_amp} ({amp_dtype}) datasets={args.datasets} score={cfg['training']['score_mode']}")
         for ds in [x.strip().lower() for x in args.datasets.split(",") if x.strip()]:
             t0 = time.perf_counter()
             if ds == "psm":

@@ -272,6 +272,30 @@ python -u run_multidataset.py --datasets psm --backbones crossad \
 
 *(Omit `--drive-dir` when running locally. On Colab, `--drive-dir` automatically copies result JSONs to Google Drive after completion.)*
 
+### Anomaly Score: `log` (default) vs `mean`
+
+`run.py`, `run_multidataset.py` and `run_dual_b2_eval.py` take `--score log|mean` (default for the first two: `training.score_mode` in `config.yaml`).
+
+- `log`: `s[t] = mean_d ln(1 + err[t, d] / m[d])`, where `m[d]` is the mean validation error of channel `d` plus `1e-3` (no test data, no labels).
+- `mean`: the previous score (`endpoint_mse`, `endpoint_nll`, ... averaged over channels).
+
+Training is identical in both modes. The `log` run writes its own `*_log*.json` file and also stores the previous score, so earlier results are not overwritten. Forecasting and `PCA-Error` in `run.py` / `run_multidataset.py` always use `mean`. `export_excel.py` still reads only the `mean` files.
+
+### Text Before vs After the Decoder
+
+A plain mode (`temporal`, `channel`, `adaptive`, ...) puts the text on the latent, before the decoder. The same mode with the prefix `post-` puts it on the decoder output instead: `x_hat = x0 + gamma * x0 + beta`, with `x0 = Decoder(z)`. Works for all 5 backbones. Each arm uses one of the two positions, never both.
+
+```bash
+# PSM: no text, text before, text after (each with correct / shuffled / current-block captions)
+python -u run_multidataset.py --datasets psm --encoder bge --sfa-mode temporal,post-temporal
+
+# SMD: build the BGE bank once, then run both positions
+python -u raw_caption_bank.py --encoder bge --out results/banks/smd_raw_vlm_bge.pt
+python -u run.py --backbone streamvae --stage 1 \
+  --arms A0,A3_temporal,A3shuf_temporal,A3_post-temporal,A3shuf_post-temporal \
+  --raw-caption-bank results/banks/smd_raw_vlm_bge.pt --out-tag stage1_streamvae_28_pre_post
+```
+
 ### 4. Regenerate Summary Excel Workbook
 
 ```bash

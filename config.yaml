@@ -35,7 +35,7 @@ model:
   latent_channels: 128
   sfa_hidden: 256
   text_dim: 512
-  sfa_mode: "adaptive"  # adaptive | channel | temporal | sum
+  sfa_mode: "adaptive"  # adaptive | channel | temporal | sum; prefix post- = text on the decoder output (e.g. post-temporal)
   zero_init_sfa: true
   normalize_cond: true
   align_loss_weight: 0.0
@@ -50,6 +50,7 @@ training:
   patience: 8
   use_amp: true
   max_buffer: 10
+  score_mode: "log"  # log: mean_d ln(1 + err_d / val_err_d) | mean: plain channel average (forecasting always uses mean)
 
 streamvae:
   latent_dim: 64

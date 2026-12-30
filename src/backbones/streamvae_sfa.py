@@ -17,7 +17,7 @@ from torch import Tensor, nn
 from torch.distributions import Normal, kl_divergence
 
 from src.sfa.fusion import AdaptiveFusion
-from src.sfa.modified_sfa import ModifiedSFA
+from src.sfa.modified_sfa import ModifiedSFA, apply_output_sfa, build_output_sfa, split_sfa_mode
 
 
 class MultiheadGQA(nn.Module):
@@ -112,6 +112,7 @@ class StreamVAESFA(nn.Module):
     ) -> None:
         super().__init__()
         self.name = "StreamVAESFA"
+        self.sfa_post, sfa_mode = split_sfa_mode(sfa_mode)
         self.n_feats = feats
         self.win_size = win_size
         self.n_hidden = hidden_dim
@@ -152,7 +153,7 @@ class StreamVAESFA(nn.Module):
 
         # --- Plug-in ModifiedSFA at `out2` ---
         self.sfa: ModifiedSFA | None = None
-        if cond_dim is not None:
+        if cond_dim is not None and not self.sfa_post:
             fusion = AdaptiveFusion(self.n_latent, spatial_dims=1) if sfa_mode == "adaptive" else None
             self.sfa = ModifiedSFA(
                 feat_channels=self.n_latent,
@@ -181,6 +182,13 @@ class StreamVAESFA(nn.Module):
         self.event_shrink = LearnableSoftThreshold(feats)
         self.event_gate = nn.Parameter(torch.tensor(-3.0))
         self.ev_gamma = nn.Parameter(torch.zeros(feats))
+
+        # Text on the decoder output instead of the latent (sfa_mode='post...').
+        self.out_sfa: ModifiedSFA | None = None
+        if cond_dim is not None and self.sfa_post:
+            self.out_sfa = build_output_sfa(
+                feats, win_size, cond_dim, sfa_hidden, sfa_mode, zero_init_sfa, normalize_cond
+            )
 
     @staticmethod
     def _rms(x: Tensor, eps: float = 1e-8) -> Tensor:
@@ -266,6 +274,8 @@ class StreamVAESFA(nn.Module):
         ev_res = torch.sigmoid(self.event_gate) * ev_final
 
         rec_mu = mu_base + ev_res
+        if self.out_sfa is not None:
+            rec_mu, diag = apply_output_sfa(self.out_sfa, rec_mu, cond, return_diag)
         rec_std = torch.sqrt(F.softplus(self.dec_logvar.view(1, 1, -1)) + 1e-4)
 
         return {

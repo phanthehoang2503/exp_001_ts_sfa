@@ -61,6 +61,7 @@ from src.backbones.streamvae_sfa import (
     update_controlvae_beta,
 )
 from src.utils.data_smd import align_recon_scores, load_smd_machine
+from src.utils.metrics import channel_error_scale, log_channel_scores
 
 METRICS = ("VUS-PR", "VUS-ROC", "AUPRC", "AUROC", "Best-F1")
 GATE_ARMS = (
@@ -223,14 +224,25 @@ def _apply_gate_arms(
     return {arm: ev.eval_fast(scored[arm]) for arm in GATE_ARMS}
 
 
+def _log_pair(err_cal: np.ndarray, err_te: np.ndarray, n_cal: int, n_te: int, win_size: int) -> tuple[np.ndarray, np.ndarray]:
+    """Log-scored (cal, test) series from per-channel window errors [N, D], scaled by the cal error of each channel."""
+    scale = channel_error_scale(err_cal)
+    s_cal, s_te = log_channel_scores(err_cal, scale), log_channel_scores(err_te, scale)
+    return align_recon_scores(s_cal, s_cal, n_cal, win_size)[0], align_recon_scores(s_te, s_te, n_te, win_size)[0]
+
+
 def _score_pca(tr_fit: np.ndarray, tr_cal: np.ndarray, te_n: np.ndarray) -> dict[str, Any]:
     t0 = time.perf_counter()
     act = tr_fit.std(axis=0) > 1e-6
     pca = PCA(n_components=0.90, svd_solver="full").fit(tr_fit[:, act])
-    sc_cal = np.mean((tr_cal[:, act] - pca.inverse_transform(pca.transform(tr_cal[:, act]))) ** 2, axis=1).astype(np.float32)
-    sc_te = np.mean((te_n[:, act] - pca.inverse_transform(pca.transform(te_n[:, act]))) ** 2, axis=1).astype(np.float32)
+    err_cal = (tr_cal[:, act] - pca.inverse_transform(pca.transform(tr_cal[:, act]))) ** 2
+    err_te = (te_n[:, act] - pca.inverse_transform(pca.transform(te_n[:, act]))) ** 2
+    sc_cal = np.mean(err_cal, axis=1).astype(np.float32)
+    sc_te = np.mean(err_te, axis=1).astype(np.float32)
     return {
         "primary": (sc_cal, sc_te),
+        "log": _log_pair(err_cal, err_te, len(tr_cal), len(te_n), 1),
+        "log_name": "pointwise_log",
         "primary_name": "pointwise_mse",
         "secondary": None,
         "secondary_name": None,
@@ -242,9 +254,11 @@ def _score_pca(tr_fit: np.ndarray, tr_cal: np.ndarray, te_n: np.ndarray) -> dict
 
 def _score_winpca(tr_fit: np.ndarray, tr_cal: np.ndarray, te_n: np.ndarray, seed: int) -> dict[str, Any]:
     t0 = time.perf_counter()
-    sc_cal, sc_te = score_win_pca_ae(tr_fit, tr_cal, te_n, win_size=16, max_fit=15000, seed=seed)
+    sc_cal, sc_te, log_cal, log_te = score_win_pca_ae(tr_fit, tr_cal, te_n, win_size=16, max_fit=15000, seed=seed, return_log=True)
     return {
         "primary": (sc_cal, sc_te),
+        "log": (log_cal, log_te),
+        "log_name": "endpoint_log",
         "primary_name": "endpoint_mse",
         "secondary": None,
         "secondary_name": None,
@@ -341,8 +355,8 @@ def _train_conv(
     model.load_state_dict(best_state)
     model.eval()
 
-    def _score(series_t: torch.Tensor, ws_all: torch.Tensor, total_len: int) -> tuple[np.ndarray, np.ndarray]:
-        ep_c, wm_c = [], []
+    def _score(series_t: torch.Tensor, ws_all: torch.Tensor, total_len: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        ep_c, wm_c, ch_c = [], [], []
         bs_ev = batch_size * 4
         with torch.inference_mode():
             for st in range(0, len(ws_all), bs_ev):
@@ -350,15 +364,19 @@ def _train_conv(
                 xb = series_t[ws.unsqueeze(1) + w_offs.unsqueeze(0)]
                 with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
                     pred = model(xb)["pred"]
-                sq = (pred.float() - xb.float()).pow(2).mean(dim=-1)
+                sq_ch = (pred.float() - xb.float()).pow(2)
+                sq = sq_ch.mean(dim=-1)
+                ch_c.append(sq_ch[:, -1].cpu().numpy())
                 ep_c.append(sq[:, -1].cpu().numpy())
                 wm_c.append(sq.mean(dim=-1).cpu().numpy())
-        return align_recon_scores(np.concatenate(ep_c), np.concatenate(wm_c), total_len, win_size)
+        return (*align_recon_scores(np.concatenate(ep_c), np.concatenate(wm_c), total_len, win_size), np.concatenate(ch_c))
 
-    ep_cal, wm_cal = _score(ca_s, ca_ws_ev, len(tr_cal))
-    ep_te, wm_te = _score(te_s, te_ws_ev, len(te_n))
+    ep_cal, wm_cal, ch_cal = _score(ca_s, ca_ws_ev, len(tr_cal))
+    ep_te, wm_te, ch_te = _score(te_s, te_ws_ev, len(te_n))
     return {
         "primary": (ep_cal, ep_te),
+        "log": _log_pair(ch_cal, ch_te, len(tr_cal), len(te_n), win_size),
+        "log_name": "endpoint_log",
         "primary_name": "endpoint_mse",
         "secondary": (wm_cal, wm_te),
         "secondary_name": "win_mean_end",
@@ -449,8 +467,8 @@ def _train_streamvae(
     model.load_state_dict(best_state)
     model.eval()
 
-    def _score(series_t: torch.Tensor, ws_all: torch.Tensor, total_len: int) -> tuple[np.ndarray, np.ndarray]:
-        ep_c, wm_c = [], []
+    def _score(series_t: torch.Tensor, ws_all: torch.Tensor, total_len: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        ep_c, wm_c, ch_c = [], [], []
         bs_ev = batch_size * 4
         with torch.inference_mode():
             for st in range(0, len(ws_all), bs_ev):
@@ -458,14 +476,17 @@ def _train_streamvae(
                 xb = series_t[ws.unsqueeze(1) + w_offs.unsqueeze(0)]
                 out = model(xb)
                 nll_pt = -Normal(out["rec_mu"], out["rec_std"]).log_prob(xb).mean(dim=-1)
+                ch_c.append((out["rec_mu"] - xb).pow(2)[:, -1].cpu().numpy())
                 ep_c.append(nll_pt[:, -1].cpu().numpy())
                 wm_c.append(nll_pt.mean(dim=-1).cpu().numpy())
-        return align_recon_scores(np.concatenate(ep_c), np.concatenate(wm_c), total_len, win_size)
+        return (*align_recon_scores(np.concatenate(ep_c), np.concatenate(wm_c), total_len, win_size), np.concatenate(ch_c))
 
-    ep_cal, wm_cal = _score(ca_s, ca_ws_ev, len(tr_cal))
-    ep_te, wm_te = _score(te_s, te_ws_ev, len(te_n))
+    ep_cal, wm_cal, ch_cal = _score(ca_s, ca_ws_ev, len(tr_cal))
+    ep_te, wm_te, ch_te = _score(te_s, te_ws_ev, len(te_n))
     return {
         "primary": (ep_cal, ep_te),
+        "log": _log_pair(ch_cal, ch_te, len(tr_cal), len(te_n), win_size),
+        "log_name": "endpoint_log",
         "primary_name": "endpoint_nll",
         "secondary": (wm_cal, wm_te),
         "secondary_name": "win_mean_end",
@@ -574,11 +595,11 @@ def _train_mscad(
     model.load_state_dict(best_state)
     model.eval()
 
-    def _score_series(series_t: torch.Tensor, total_len: int) -> tuple[np.ndarray, np.ndarray]:
+    def _score_windows(series_t: torch.Tensor, total_len: int) -> np.ndarray:
         n_w = max(1, (total_len - win_size) // eval_stride + 1)
         ws_np = np.arange(n_w, dtype=np.int64) * eval_stride
         ws_t = torch.from_numpy(ws_np).to(device)
-        w_scores = np.zeros(n_w, dtype=np.float32)
+        w_scores = np.zeros((n_w, n_ch), dtype=np.float32)
         wpb = max(1, eval_bs // n_ch)
         with torch.inference_mode():
             for w0 in range(0, n_w, wpb):
@@ -588,8 +609,11 @@ def _train_mscad(
                 xw = series_t[t_idx, :].permute(0, 2, 1).reshape(bw * n_ch, win_size, 1)
                 with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
                     _, sc = model(xw)
-                w_scores[w0:w1] = sc.float().view(bw, n_ch).mean(dim=1).cpu().numpy()
+                w_scores[w0:w1] = sc.float().view(bw, n_ch).cpu().numpy()
+        return w_scores
 
+    def _to_series(w_scores: np.ndarray, total_len: int) -> tuple[np.ndarray, np.ndarray]:
+        ws_np = np.arange(len(w_scores), dtype=np.int64) * eval_stride
         sum_c = np.zeros(total_len, dtype=np.float64)
         cnt_c = np.zeros(total_len, dtype=np.float64)
         end_s = np.full(total_len, np.nan, dtype=np.float64)
@@ -608,10 +632,16 @@ def _train_mscad(
         avg_arr[valid_c] = (sum_c[valid_c] / cnt_c[valid_c]).astype(np.float32)
         return ep_arr, avg_arr
 
-    ep_cal, avg_cal = _score_series(ca_s, len(tr_cal))
-    ep_te, avg_te = _score_series(te_s, len(te_n))
+    ch_cal, ch_te = _score_windows(ca_s, len(tr_cal)), _score_windows(te_s, len(te_n))
+    ep_cal, avg_cal = _to_series(ch_cal.mean(axis=1), len(tr_cal))
+    ep_te, avg_te = _to_series(ch_te.mean(axis=1), len(te_n))
+    scale = channel_error_scale(ch_cal)
+    log_cal, _ = _to_series(log_channel_scores(ch_cal, scale), len(tr_cal))
+    log_te, _ = _to_series(log_channel_scores(ch_te, scale), len(te_n))
     return {
         "primary": (ep_cal, ep_te),
+        "log": (log_cal, log_te),
+        "log_name": "win_end_log",
         "primary_name": "win_end",
         "secondary": (avg_cal, avg_te),
         "secondary_name": "win_overlap_avg",
@@ -700,27 +730,31 @@ def _train_crossad(
     model.eval()
     train_sec = time.perf_counter() - t0
 
-    def _score(series_t: torch.Tensor, total_len: int) -> tuple[np.ndarray, np.ndarray]:
+    def _score(series_t: torch.Tensor, total_len: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         ws_all = torch.arange(0, total_len - win_size + 1, eval_stride, device=device)
-        ep_c, wm_c = [], []
+        ep_c, wm_c, ch_c = [], [], []
         with torch.inference_mode():
             for st in range(0, len(ws_all), eval_bs):
                 ws = ws_all[st : st + eval_bs]
                 with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
-                    pt = model.infer(series_t[ws.unsqueeze(1) + w_offs.unsqueeze(0)]).mean(dim=-1)
+                    ch_pt = model.infer(series_t[ws.unsqueeze(1) + w_offs.unsqueeze(0)])
+                    pt = ch_pt.mean(dim=-1)
+                ch_c.append(ch_pt[:, -1].float().cpu().numpy())
                 ep_c.append(pt[:, -1].float().cpu().numpy())
                 wm_c.append(pt.float().mean(dim=-1).cpu().numpy())
-        ep, wm = np.concatenate(ep_c), np.concatenate(wm_c)
+        ep, wm, ch = np.concatenate(ep_c), np.concatenate(wm_c), np.concatenate(ch_c)
         if eval_stride > 1:  # hold the last computed window score, so no later window is used
             idx = np.arange(total_len - win_size + 1) // eval_stride
-            ep, wm = ep[idx], wm[idx]
-        return align_recon_scores(ep, wm, total_len, win_size)
+            ep, wm, ch = ep[idx], wm[idx], ch[idx]
+        return (*align_recon_scores(ep, wm, total_len, win_size), ch)
 
-    ep_cal, wm_cal = _score(ca_s, len(tr_cal))
-    ep_te, wm_te = _score(te_s, len(te_n))
+    ep_cal, wm_cal, ch_cal = _score(ca_s, len(tr_cal))
+    ep_te, wm_te, ch_te = _score(te_s, len(te_n))
     _log(f"    [crossad] ep={best_ep}/{ep} val={best_val:.5f} train={train_sec:.1f}s total={time.perf_counter() - t0:.1f}s")
     return {
         "primary": (ep_cal, ep_te),
+        "log": _log_pair(ch_cal, ch_te, len(tr_cal), len(te_n), win_size),
+        "log_name": "endpoint_log",
         "primary_name": "endpoint_mse",
         "secondary": (wm_cal, wm_te),
         "secondary_name": "win_mean_end",
@@ -913,6 +947,8 @@ def run_dataset(
     else:
         raise ValueError(f"Unsupported dataset: {dataset}")
 
+    if args.score == "log":  # own file, so results scored the old way are never overwritten
+        out_name = out_name.replace(".json", "_log.json")
     if args.out_tag:
         out_name = out_name.replace(".json", f"_{args.out_tag}.json")
     out_path = out_dir / out_name
@@ -938,6 +974,9 @@ def run_dataset(
         for ei, (ename, tr_n, te_n, _, _) in enumerate(entities_data):
             sp = split_map[ename]
             res = _run_backbone_entity(bname, tr_n[:sp], tr_n[sp:], te_n, device, args.seed + ent_idx[ename], dataset, args)
+            if args.score == "log":  # log score becomes the primary view; the previous primary stays as the secondary view
+                res["secondary"], res["secondary_name"] = res["primary"], res["primary_name"]
+                res["primary"], res["primary_name"] = res["log"], res["log_name"]
             prim_name = res["primary_name"]
             sec_name = res["secondary_name"]
             ev = evaluators[ename]
@@ -971,6 +1010,7 @@ def run_dataset(
                 "n_entities": len(entities_data),
                 "backbones_completed": list(per_backbone.keys()),
                 "seed": args.seed,
+                "score": args.score,
                 "epochs": args.epochs,
                 "patience": args.patience,
                 "mscad_epochs": args.mscad_epochs,
@@ -1011,6 +1051,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--crossad-epochs", type=int, default=50)
     ap.add_argument("--crossad-patience", type=int, default=12)
     ap.add_argument("--crossad-eval-stride", type=int, default=1)
+    ap.add_argument("--score", default="log", choices=["log", "mean"], help="Primary score before gating: log per-channel score, or the plain channel mean")
     ap.add_argument("--out-tag", default="", help="Suffix for the output JSON, so a partial run never overwrites the main file")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out-dir", default=str(HERE / "results"))
